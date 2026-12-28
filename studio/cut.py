@@ -16,6 +16,8 @@ def cut(im):
     edge = np.concatenate([spill[:6].ravel(), spill[:, :6].ravel(), spill[:, -6:].ravel()])
     key = max(.2, float(np.median(edge)))  # how green this background really is
     alpha = np.clip(1 - (spill - key * .22) / (key * .5), 0, 1)
+    pure = spill / np.maximum(g, .05)  # a shadow on the backdrop is darker but still pure green
+    alpha = np.where(g > .12, np.minimum(alpha, np.clip(1 - (pure - .45) / .25, 0, 1)), alpha)
     solid = alpha > .02
     back = np.median(a[:8].reshape(-1, 3), axis=0)
     out = np.where(solid[..., None], (a - (1 - alpha[..., None]) * back) / np.maximum(alpha[..., None], .05), 0)  # take the green out of soft edges
