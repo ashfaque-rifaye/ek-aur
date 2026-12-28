@@ -42,9 +42,9 @@ def squat_pose(d, good=True):
         up = {**up, "pelvis": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "head": (0, 0, 0)}
     else:  # heels lift, knees shoot forward and cave in, back rounds
         h = .085
-        dn = stand(.12, .02, **{"hips": (0, .04, .50), "pelvis": (.5, 0, 0), "spine": (.38, 0, 0), "chest": (.32, 0, 0), "head": (.05, 0, 0),
+        dn = stand(.12, .02, **{"hips": (0, .04, .50), "pelvis": (.5, 0, 0), "spine": (.3, 0, 0), "chest": (.2, 0, 0), "head": (-.85, 0, 0),
                                 "foot.L": (.14, .0, ANKLE + h), "foot.R": (-.14, 0, ANKLE + h), "toes.L": (.1, -1, -.72), "toes.R": (-.1, -1, -.72),
-                                "hand.L": (.2, -.42, .72), "hand.R": (-.2, -.42, .72), "knee.L": (-.32, -1, 0), "knee.R": (.32, -1, 0), "elbow.L": (.6, .3, -1), "elbow.R": (-.6, .3, -1)})
+                                "hand.L": (.2, -.42, .72), "hand.R": (-.2, -.42, .72), "knee.L": (-.1, -1, 0), "knee.R": (.1, -1, 0), "elbow.L": (.6, .3, -1), "elbow.R": (-.6, .3, -1)})
         up = {**up, "pelvis": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "head": (0, 0, 0)}
     return blend(up, dn, d)
 

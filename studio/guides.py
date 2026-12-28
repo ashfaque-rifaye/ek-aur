@@ -14,7 +14,7 @@ JOBS = {
     "knees": (lambda d: moves.knees(d / 4), S(5), 38, 640, 800, 1.95, 0, .88),
     "pushup": (moves.pushup_pose, S(6), 66, 832, 544, 1.95, .1, .42),
     "bridge": (moves.bridge_pose, S(5), 66, 832, 544, 1.75, -.05, .36),
-    "squat-wrong": (lambda d: moves.squat_pose(d, False), [1], 0, 640, 800, 1.95, 0, .86),
+    "squat-wrong": (lambda d: moves.squat_pose(d, False), [1], 32, 640, 800, 1.95, 0, .86),
     "pushup-wrong": (lambda d: moves.pushup_pose(d, False), [.35], 66, 832, 544, 1.95, .1, .42),
     "lunge-wrong": (lambda d: moves.lunge_wrong(d), [.25], 68, 640, 800, 1.95, 0, .86),
     "plank": (lambda d: moves.plank(d / 4), [0], 66, 832, 544, 1.95, .1, .42),

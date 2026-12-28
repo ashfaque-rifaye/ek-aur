@@ -151,7 +151,8 @@ export function workout(view, go, only) {
       what(); st.n = 0; st.target = m.target; st.inSet = 0; st.last = false; st.counter = new Counter(m.id); number("");
       if (st.cam) { st.phase = "frame"; if (!(await placed(m))) { if (!st.live) return ""; } }
       st.phase = "ready"; hush(); speak("three"); for (const n of [3, 2, 1]) { number(n); num.style.textShadow = "none"; await wait(750); if (!st.live) return ""; }
-      number(0, `/${st.target}`); st.phase = "set"; st.repAt = st.seenAt = performance.now(); st.tipAt = st.repAt; skip.textContent = "Done";
+      number(0, `/${st.target}`); st.phase = "set"; st.repAt = st.seenAt = performance.now(); st.tipAt = st.repAt - 4500; // the first bad rep gets a word straight away
+      skip.textContent = "Done";
       const until = press(); if (!st.cam) pace(m);
       const why = await until; if (!st.live) return "";
       st.phase = "after"; signal?.loose && signal.cancel?.(); bar.style.transform = "scaleY(0)";

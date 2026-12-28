@@ -325,7 +325,8 @@ def make(name):
         if c["sleeve"]:
             sl = [(SHOX - .05, a0 * .9), (SHOX - .01, a0 * 1.2), (SHOX + .03, a0 * 1.32), (SHOX + .09, a0 * 1.32), (SHOX + .135, a0 * 1.36), (SHOX + .15, a0 * 1.34)]
             body.tube([(k * x, 0, SHOZ) for x, _ in sl], [r for _, r in sl], TOP, f"upperarm.{s}", k=22, split=lambda i, a: c["stripe"] if i == 4 else TOP)
-        body.tube([(k * x, 0, SHOZ) for x in (wrist - .062, wrist - .055, wrist - .02, wrist - .013)], [a1 * .8, a1 * 1.0, a1 * .97, a1 * .75], c["band"], f"forearm.{s}", k=18)
+        if not c.get("plain"):
+            body.tube([(k * x, 0, SHOZ) for x in (wrist - .062, wrist - .055, wrist - .02, wrist - .013)], [a1 * .8, a1 * 1.0, a1 * .97, a1 * .75], c["band"], f"forearm.{s}", k=18)
         # hand: palm, three fingers and a thumb. The palm faces down in this pose.
         H = f"hand.{s}"
         body.ball((k * (wrist + .055), 0, SHOZ), (.058, .05, .032), SK, H, n=18, power=.85)
@@ -515,7 +516,8 @@ def make(name):
             x = -.15 + .33 * u
             r = min(.97, abs(x) / (cx + .03))
             pts.append((x, -(cy + .022) * (1 - r * r) ** .5 - .012 - .02 * math.sin(math.pi * u), z))
-        body.tube(pts, [.03] * 13, c["band"], torso_weight, k=12, flat=.35, up=(0, 0, 1))
+        if not c.get("plain"):
+            body.tube(pts, [.03] * 13, c["band"], torso_weight, k=12, flat=.35, up=(0, 0, 1))
     return arm, [body.build(name + "-body", arm), face.build(name + "-face", arm)]
 
 

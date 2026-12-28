@@ -6,7 +6,7 @@ import argparse, base64, io, sys, time
 from pathlib import Path
 import httpx
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SERVER = "http://127.0.0.1:8368/sdapi/v1/txt2img"
 HERE = Path(__file__).parent
@@ -44,17 +44,25 @@ def outline(p):
 
 
 def match(a, like, guide):
-    """How closely a drawing follows a picture's outline, less the share of black clothing that came out lighter."""
+    """How closely a drawing follows a picture's outline, less the share of black clothing that came out lighter,
+    less bare arms that turned black or white (wristbands), less anything drawn well away from the guide (a third arm)."""
     m, n, k = outline(a), outline(like), outline(guide)
     pa, pg = (np.asarray(Image.open(p).convert("RGB").resize((320, 400))).max(-1) for p in (a, guide))
     black = k & m & (pg < 46)
-    return (m & n).sum() / (m | n).sum() - (pa[black] > 88).mean()
+    near = np.asarray(Image.fromarray((k * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(29))) > 0  # 14 pixels of room for hair and cloth
+    stray = (m & ~near).sum() / m.sum()
+    rgb, grb = (np.asarray(Image.open(p).convert("RGB").resize((320, 400))).astype(int) for p in (a, guide))
+    skin = k & m & (grb[..., 0] > 150) & (grb[..., 0] - grb[..., 2] > 35)
+    if k.any(1).sum() > 170:
+        skin[: np.where(k.any(1))[0][0] + 62] = False  # upright: leave the head out, hair is meant to be dark
+    band = ((rgb[..., 0] < 70) | (rgb.min(-1) > 205))[skin].mean() if skin.sum() > 100 else 0
+    return (m & n).sum() / (m | n).sum() - (pa[black] > 88).mean() - 3 * stray - max(0, band - .06)
 
 
 def best(prompt, refs, f, w, h, seed, like, guide, good):
-    """Draws up to three times and keeps the one whose outline is closest to the picture it should follow."""
+    """Draws up to five times and keeps the one whose outline is closest to the picture it should follow."""
     top = -9
-    for k in range(3):
+    for k in range(5):
         t = f.with_suffix(f".try{k}")
         draw(prompt, refs, t, w, h, seed + k * 7)
         m = match(t, like, guide)
@@ -62,7 +70,7 @@ def best(prompt, refs, f, w, h, seed, like, guide, good):
             top = m; t.replace(f)
         else:
             t.unlink()
-        if top >= good:
+        if top >= good or (k >= 2 and top >= .84):
             break
     print(f"  {f.name} matches {top:.2f}", flush=True)
 
@@ -82,7 +90,7 @@ def pose(who, name, guides, out, seed):
              f"Bare wrists. Face and hair from image 2. Background becomes flat pure green #00FF00.", [guide, head], flat, w, h, seed, guide, guide, .85)
     tmp = out / "flat" / f"{who}-{name}-film.png"
     best(f"Edit image 1. Re-render the same picture as a detailed 3D animated feature film character like image 2: soft studio light, real fabric folds, soft skin shading, natural white trainers. {CLOTH[who]} "
-         f"Same pose, same outline, same size and position, same face and hair as image 2. {arms} Bare wrists. Background stays flat pure green #00FF00.", [flat, head], tmp, w, h, seed, flat, guide, .85)
+         f"Same pose, same outline, same size and position, same face and hair as image 2. {arms} Bare wrists. Background stays flat pure green #00FF00.", [flat, head], tmp, w, h, seed, flat, guide, .88)
     tmp.replace(f)
 
 
