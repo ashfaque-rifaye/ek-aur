@@ -116,3 +116,52 @@ def answer(text, who, lang, name="", move="", done=0, target=0, excuses=0, past=
         {"role": "system", "content": coach.prompt(who, lang, name, move, done, target, order, list(past), chatting=not move)}, {"role": "user", "content": text}])
     note("105b", 1)
     return {**out, "say": one_script(tidy(r.choices[0].message.content or ""), lang)}
+
+
+def meal(text, key=None):
+    """What was eaten, as a short list with rough numbers. Anything odd is dropped, never guessed at."""
+    r = client(key).chat.completions(model=CHAT, max_tokens=500, temperature=.1, messages=[{"role": "system", "content": coach.FOOD}, {"role": "user", "content": text}])
+    note("105b", 1)
+    found = re.search(r"\{.*\}", r.choices[0].message.content or "", re.S)
+    try:
+        raw = json.loads(found[0])["items"] if found else []
+    except (ValueError, KeyError, TypeError):
+        raw = []
+    out = []
+    for x in raw[:8] if isinstance(raw, list) else []:
+        try:
+            kcal, protein = int(x["kcal"]), int(x["protein"])
+            if 0 <= kcal <= 2000 and 0 <= protein <= 150 and protein * 4 <= kcal + 20:
+                out.append({"name": tidy(str(x["name"]), 40), "amount": tidy(str(x.get("amount") or ""), 30), "kcal": kcal, "protein": protein, "group": x.get("group") if x.get("group") in coach.GROUPS else "grain"})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+@lru_cache(maxsize=1)
+def fixed_lines():
+    return json.loads((Path(__file__).parent / "static" / "lines.json").read_text(encoding="utf8"))
+
+
+def trainer(text, who, lang, name="", facts="", key=None):
+    """Works out what the person wants, tells the app which action to take, and lets the coach say it."""
+    c = client(key)
+    a = c.decisions.create(model=JUDGE, state={"person_says": text}, questions=coach.TRAINER).answers
+    note("prism", 1)
+    want, move, place = a["want"].choice, a["move"].choice, a["place"].choice
+    if coach.pain(text, a["pain"].noul):  # fixed wording, never improvised
+        red = any(w in text.lower() for w in coach.RED_WORDS)
+        return {"heard": text, "do": "pain", "place": place if place != "other" else "", "red": red, "say": fixed_lines()[lang][who]["red" if red else "painask" if place == "other" else "paincare"]}
+    if want in ("swap", "show") and move == "none":
+        want = "question"
+    out = {"heard": text, "do": want, "move": move if want in ("swap", "show") else "", "glasses": int(a["glasses"].choice) if want == "water" else 0}
+    if want == "show":  # how to do a move is never improvised
+        return {**out, "say": fixed_lines()[lang][who]["how_" + move]}
+    eaten = ""
+    if want == "food":
+        out["food"] = meal(text, key)
+        eaten = ", ".join(f'{x["amount"]} {x["name"]}'.strip() for x in out["food"]) or text
+    order = coach.DOING[want].format(move=coach.MOVES[move], glasses=out["glasses"], food=eaten)
+    r = c.chat.completions(model=CHAT, max_tokens=170, temperature=.6, messages=[{"role": "system", "content": coach.trainer_prompt(who, lang, name, order, facts if want in ("progress", "question", "chat") else "")}, {"role": "user", "content": text}])
+    note("105b", 1)
+    return {**out, "say": one_script(tidy(r.choices[0].message.content or "", 300), lang)}

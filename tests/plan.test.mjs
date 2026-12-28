@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { plan, streak, totals, week, lastDays, back, between, MOVE, next } from "../app/static/js/plan.js";
+import { plan, streak, totals, week, lastDays, back, between, MOVE, next, session, QUICK, PROGRAMS, JOINTS, badges, burned, calendar } from "../app/static/js/plan.js";
 const me = { goal: "strong", level: 1, days: [1, 3, 5], sore: [] }; // 28 Dec 2026 is a Monday
 const T = "2026-12-28";
 const did = (day, moves, extra = {}) => ({ day, moves: moves.map(([id, done, target]) => ({ id, done, target, best: done })), ...extra });
 test("dates survive the new year", () => { assert.equal(back("2027-01-01", 1), "2026-12-31"); assert.equal(between("2026-12-30", "2027-01-02"), 3); });
-test("first day uses the starting numbers", () => { const p = plan(me, [], T); assert.deepEqual(p.moves.map((m) => [m.id, m.target]), [["squat", 8], ["pushup", 4], ["bridge", 8], ["plank", 15]]); assert.equal(p.restDay, false); });
+test("first day uses the starting numbers", () => { const p = plan(me, [], T); assert.deepEqual(p.moves.map((m) => [m.id, m.target]), [["squat", 8], ["kneepush", 5], ["bridge", 8], ["plank", 15]]); assert.equal(p.restDay, false); });
 test("a finished set grows, a missed one shrinks", () => {
-  const log = [did("2026-12-21", [["squat", 8, 8], ["pushup", 2, 6]]), did("2026-12-23", [["lunge", 6, 6]]), did("2026-12-25", [["bridge", 8, 8]])];
+  const log = [did("2026-12-21", [["squat", 8, 8], ["kneepush", 2, 6]]), did("2026-12-23", [["lunge", 6, 6]]), did("2026-12-25", [["bridge", 8, 8]])];
   const p = plan(me, log, T); // fourth session returns to the first list
   assert.equal(p.moves.find((m) => m.id === "squat").target, 9);
-  assert.equal(p.moves.find((m) => m.id === "pushup").target, 4);
+  assert.equal(p.moves.find((m) => m.id === "kneepush").target, 4);
 });
 test("a sore knee removes every knee move for three days", () => {
   const log = [did("2026-12-26", [["squat", 3, 8]], { pain: ["knee"] })];
@@ -18,7 +18,7 @@ test("a sore knee removes every knee move for three days", () => {
   assert.ok(p.moves.length >= 2); assert.ok(p.moves.every((m) => !MOVE[m.id].joints.includes("knee")));
   assert.deepEqual(plan(me, log, "2026-12-31").resting, []);
 });
-test("everything sore still leaves something safe", () => { const p = plan({ ...me, sore: ["knee", "back", "shoulder", "wrist"] }, [], T); assert.deepEqual(p.moves.map((m) => m.id), ["bridge"]); });
+test("everything sore still leaves something safe", () => { const p = plan({ ...me, sore: Object.keys(JOINTS) }, [], T); assert.ok(p.moves.length && p.moves.every((m) => !MOVE[m.id].joints.length)); });
 test("coming back after a break is lighter", () => { const p = plan(me, [did("2026-12-14", [["squat", 20, 20]]), did("2026-12-16", [["lunge", 6, 6]]), did("2026-12-18", [["squat", 20, 20]])], T); assert.ok(p.comeback); assert.equal(p.moves[0].target, 15); });
 test("rest days don't break a streak, missed days do", () => {
   const log = ["2026-12-21", "2026-12-23", "2026-12-25"].map((d) => did(d, [["squat", 8, 8]]));
@@ -39,4 +39,31 @@ test("a joint that hurt today is left alone today as well", () => {
 test("next is the coming training day, built on what was done today", () => {
   const p = next({ goal: "move", level: 1, days: [1, 3, 5] }, [{ day: "2026-12-28", moves: [], pain: [], finished: true }], "2026-12-28");
   assert.equal(p.day, "2026-12-30");
+});
+
+test("whatever hurts, no plan, program, quick session or stretch ever loads it", () => {
+  for (const j of Object.keys(JOINTS)) for (const goal of ["strong", "lean", "move", "back"]) for (const program of [null, ...Object.keys(PROGRAMS)]) for (const level of [1, 3]) {
+    const who = { goal, level, days: [1], sore: [], mins: 20, program: program && { id: program, from: "2026-12-01" } }, now = { pains: [{ place: j, last: "2026-12-26" }] };
+    for (let n = 0; n < 3; n++) { const log = Array.from({ length: n }, (_, i) => did(back(T, 10 - i), [["bridge", 8, 8]])), p = plan(who, log, T, now); assert.ok(p.moves.length >= 2, `${j} ${goal} ${program}`); for (const m of p.all) assert.ok(!MOVE[m.id].joints.includes(j), `${m.id} loads ${j}`); }
+    for (const q of Object.values(QUICK)) { const s = session(q.moves, who, [], T, now); assert.ok(s.length >= 2, `${q.name} ${j}`); assert.ok(s.every((m) => !MOVE[m.id].joints.includes(j))); }
+  }
+});
+test("a pain marked as gone comes back into the plan, one that stays keeps resting", () => {
+  const log = [did("2026-12-27", [["squat", 3, 8]], { pain: ["knee"] })];
+  assert.deepEqual(plan(me, log, T, { pains: [{ place: "knee", last: "2026-12-27", gone: true }] }).resting, []);
+  assert.deepEqual(plan(me, log, "2027-01-02", { pains: [{ place: "knee", last: "2027-01-01" }] }).resting, ["knee"]);
+});
+test("tired days are lighter, quiet homes never jump, short days are short", () => {
+  const a = plan(me, [], T), b = plan(me, [], T, { mood: "tired" });
+  assert.ok(b.minutes < a.minutes && b.moves.every((m) => m.target <= MOVE[m.id].base[0]));
+  for (const goal of ["lean", "strong", "move", "back"]) assert.ok(plan({ ...me, goal, quiet: true, level: 3 }, [], T).all.every((m) => !MOVE[m.id].jump));
+  assert.ok(plan({ ...me, mins: 5 }, [], T).minutes < a.minutes); assert.ok(plan({ ...me, mins: 20 }, [], T).minutes > a.minutes);
+});
+test("every day has a warm-up and a cool-down that are not in the main part", () => { const p = plan(me, [], T); assert.ok(p.warm.length && p.cool.length); assert.equal(new Set(p.all.map((m) => m.id)).size, p.all.length); });
+test("extra sessions don't move the plan along", () => { const p = plan(me, [did("2026-12-25", [["crunch", 8, 8]], { extra: true })], T); assert.equal(p.moves[0].id, "squat"); });
+test("badges, calendar and energy", () => {
+  const log = [did("2026-12-20", [["squat", 60, 60]], { finished: true }), did(T, [["plank", 60, 60], ["squat", 50, 50]])], b = Object.fromEntries(badges(me, log, T).map((x) => [x.id, x.got]));
+  assert.ok(b.first && b.hundred && b.minute && b.back && !b.thousand && !b.real);
+  const c = calendar(log, T); assert.equal(c.length, 35); assert.equal(c.filter((d) => d.n).length, 2);
+  assert.ok(burned([{ id: "squat", done: 20 }], 65) >= 4 && burned([{ id: "squat", done: 20 }], 65) <= 8);
 });

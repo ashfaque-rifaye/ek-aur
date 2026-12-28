@@ -1,9 +1,10 @@
 // A whole workout: camera check, sets, excuses, rests, result.
 import { $, $$, esc, fig, hues, who, COACH, MIC, toast, plural } from "./ui.js";
 import { store } from "./store.js";
-import { MOVE, plan, day } from "./plan.js";
-import { Counter, MOVES, framing, P } from "./reps.js";
+import { MOVE, plan, day, session, QUICK, JOINTS, easier } from "./plan.js";
+import { Counter, MOVES, framing, P, SHOW } from "./reps.js";
 import { warm, LYING, LAYERS } from "./figure.js";
+import { facing, FIX } from "./guide.js";
 import { say, line, wake, hush, voice, knock, count, record, openMic, closeMic, talk, fetchAhead, text } from "./sound.js";
 
 let pose = null; // the body-tracking model is kept between workouts
@@ -17,16 +18,27 @@ async function eyes() {
 const BONES = [[P.shoL, P.shoR], [P.hipL, P.hipR], [P.shoL, P.hipL], [P.shoR, P.hipR], [P.shoL, P.elbL], [P.elbL, P.wriL], [P.shoR, P.elbR], [P.elbR, P.wriR], [P.hipL, P.kneL], [P.kneL, P.ankL], [P.hipR, P.kneR], [P.kneR, P.ankR]];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function workout(view, go, only) {
-  const me = store.me, today = day(), sets = only ? [{ id: only, target: 5, sets: 1, why: "A quick try" }] : plan(me, store.log, today).moves;
+const LOWER = new Set(["squat", "sumo", "lunge", "sidelunge", "jumpsquat", "pushup", "kneepush"]); // where "go lower" is the right advice for half a rep
+// today's state, as the planner wants it
+export const state = (d = day()) => ({ mood: store.mood(d), pains: store.pains, swaps: store.swaps(d) });
+function chosen(what, me, today) {
+  const [kind, id] = (what || "").split("-");
+  if (kind === "q" && QUICK[id]) return { sets: session(QUICK[id].moves, me, store.log, today, state()), name: QUICK[id].name };
+  if (kind === "c" && store.mine[+id]) return { sets: session(store.mine[+id].moves, me, store.log, today, state()).map((m) => ({ ...m, sets: 2 })), name: store.mine[+id].name };
+  if (MOVE[what]) return { sets: [{ id: what, target: 5, sets: 1, why: "A quick try" }], only: what };
+  return { sets: plan(me, store.log, today, state()).all };
+}
+
+export function workout(view, go, what0) {
+  const me = store.me, today = day(), { sets, only, name } = chosen(what0, me, today);
   const g = COACH[who()].ground;
-  const st = { live: true, cam: false, ears: false, i: 0, set: 0, n: 0, target: 0, phase: "check", counter: null, depth: 0, points: null, seenAt: 0, repAt: 0, tipAt: 0, results: [], excuses: [], inSet: 0, pain: [], paused: false };
+  const st = { live: true, cam: false, ears: false, i: 0, set: 0, n: 0, target: 0, phase: "check", counter: null, depth: 0, points: null, seenAt: 0, repAt: 0, tipAt: 0, fix: null, bad: 0, clean: 0, wrong: {}, begun: 0, results: [], excuses: [], inSet: 0, pain: [], paused: false };
   let stream = null, video, draw, face, lock = null, wakeUp = null, signal = null;
 
   document.body.className = "dark";
-  view.innerHTML = `<div class="gym ${g}"><div class="eye"><video playsinline muted></video><canvas></canvas><div class="what"><div id="what"></div><button class="x" id="end">End</button></div><div class="num" id="num" aria-live="off"></div><div class="bars" id="bars" hidden><i></i></div><div class="tell" id="tell"></div></div>
-    <div class="led ${g}"><canvas class="fig"></canvas><div class="side"><p class="cap" id="cap" aria-live="polite"></p><div class="acts"><button class="mic" id="mic" aria-label="Tell the coach something">${MIC}</button><button class="link" id="skip" hidden>Skip</button></div></div></div></div>`;
-  const gym = $(".gym", view), led = $(".led", view), num = $("#num", view), cap = $("#cap", view), tell = $("#tell", view), mic = $("#mic", view), skip = $("#skip", view), bar = $("#bars i", view);
+  view.innerHTML = `<div class="gym ${g}"><div class="eye"><video playsinline muted></video><canvas></canvas><div class="what"><div id="what"></div><button class="x" id="end">End</button></div><div class="fix" id="fix" hidden></div><div class="num" id="num" aria-live="off"></div><div class="bars" id="bars" hidden><i></i></div><div class="tell" id="tell"></div></div>
+    <div class="led ${g}"><canvas class="fig"></canvas><div class="side"><p class="cap" id="cap" aria-live="polite"></p><div class="acts"><button class="mic" id="mic" aria-label="Tell the coach something">${MIC}</button><button class="btn small" id="ease" hidden>Gentler version</button><button class="link" id="skip" hidden>Skip</button></div></div></div></div>`;
+  const gym = $(".gym", view), led = $(".led", view), num = $("#num", view), cap = $("#cap", view), tell = $("#tell", view), mic = $("#mic", view), skip = $("#skip", view), ease = $("#ease", view), fixed = $("#fix", view), bar = $("#bars i", view);
   video = $("video", view); draw = $(".eye canvas", view); face = fig($(".led .fig", view), { colours: hues(g), layers: 3 });
   gym.style.background = "var(--ink)"; gym.style.color = "var(--cream)";
 
@@ -39,7 +51,7 @@ export function workout(view, go, only) {
     num.style.textShadow = Array.from({ length: k }, (_, i) => `${-(i + 1) * 0.022}em ${-(i + 1) * 0.022}em 0 ${LAYERS[i % LAYERS.length]}`).join(",") || "none";
     if (n !== "") num.setAttribute("aria-label", `${n}${small}`);
   };
-  const what = () => { const m = sets[st.i]; $("#what", view).innerHTML = m ? `${esc(MOVE[m.id].name)}<small>${m.sets > 1 ? `Set ${st.set + 1} of ${m.sets}` : "One set"}</small>` : ""; };
+  const what = () => { const m = sets[st.i]; $("#what", view).innerHTML = m ? `${esc(MOVE[m.id].name)}<small>${m.kind === "warm" ? "Warm-up" : m.kind === "cool" ? "Cool-down" : m.sets > 1 ? `Set ${st.set + 1} of ${m.sets}` : name ? esc(name) : "One set"}</small>` : ""; };
   const layout = (id) => led.classList.toggle("low", LYING.has(id));
   const press = (sel) => new Promise((r) => (wakeUp = r)).then((v) => { wakeUp = null; return v; });
 
@@ -53,6 +65,24 @@ export function workout(view, go, only) {
       for (const [a, b] of BONES) { const p = points[a], q = points[b]; if ((p.visibility ?? 1) < 0.45 || (q.visibility ?? 1) < 0.45) continue; x.moveTo(p.x * w + k * t * 0.8, p.y * h - k * t * 0.8); x.lineTo(q.x * w + k * t * 0.8, q.y * h - k * t * 0.8); }
       x.stroke();
     });
+    if (st.fix) mark(x, points, w, h, t);
+  }
+  // Lights up the part to move, with an arrow for which way. Green once it is right.
+  function mark(x, points, w, h, t) {
+    const { at, way } = SHOW[st.fix.tip] || {}, now = performance.now(); if (!at) return;
+    const mid = at.reduce((a, n) => a + points[P[n]].x, 0) / at.length;
+    const hue = st.fix.ok ? "#19E3A2" : "#FF3B2E", pulse = 1 + 0.18 * Math.sin(now / 130);
+    x.lineWidth = t * 1.1; x.strokeStyle = x.fillStyle = hue;
+    for (const n of at) {
+      const p = points[P[n]]; if ((p.visibility ?? 1) < 0.4) continue; const cx = p.x * w, cy = p.y * h, r = t * 4.4 * pulse;
+      x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); if (st.fix.ok) continue;
+      const [dx, dy] = way === "up" ? [0, -1] : way === "down" ? [0, 1] : [p.x < mid ? -1 : 1, 0], a = r + t, b = a + t * 6;
+      x.beginPath(); x.moveTo(cx + dx * a, cy + dy * a); x.lineTo(cx + dx * b, cy + dy * b); x.stroke();
+      x.beginPath(); x.moveTo(cx + dx * (b + t * 3), cy + dy * (b + t * 3)); x.lineTo(cx + dx * b + dy * t * 2.4, cy + dy * b + dx * t * 2.4); x.lineTo(cx + dx * b - dy * t * 2.4, cy + dy * b - dx * t * 2.4); x.fill();
+    }
+  }
+  function correct(tip, ok = false) { // on the screen, until it is fixed or a few seconds pass
+    st.fix = tip ? { tip, ok, at: performance.now() } : null; fixed.hidden = !tip; fixed.classList.toggle("ok", ok); fixed.textContent = tip ? (ok ? "That's it!" : FIX[tip]) : "";
   }
   let last = -1;
   function look() {
@@ -68,11 +98,17 @@ export function workout(view, go, only) {
     const m = sets[st.i], r = st.counter.see(st.points, video.videoWidth / video.videoHeight || 0.75, now);
     if (r.visible && !r.wrongWay) {
       st.seenAt = now; st.depth = r.depth; bar.style.transform = `scaleY(${r.depth.toFixed(2)})`;
-      if (!MOVES[m.id].hold) face.at(m.id, r.depth);
+      if (!MOVES[m.id].hold) face.at(m.id, r.depth, r.at);
     }
-    if (r.counted) { rep(now); return; }
-    if (voice.busy || now - st.tipAt < 6500) return;
-    const nag = r.tip || (r.almost ? "low" : null) || (now - st.seenAt > 4000 ? "lost" : null) || (now - Math.max(st.repAt, st.seenAt - 1e9) > 11000 && !MOVES[m.id].hold ? "quiet" : null);
+    const tip = r.tip || (r.almost && LOWER.has(m.id) ? "low" : null);
+    if (tip) { st.wrong[tip] = (st.wrong[tip] || 0) + 1; st.badRep = true; correct(tip); }
+    else if (st.fix && now - st.fix.at > (st.fix.ok ? 1300 : 7000)) correct(null);
+    if (r.counted) {
+      if (st.badRep) st.bad++; else { st.clean++; if (st.fix && !st.fix.ok) { correct(st.fix.tip, true); if (!MOVES[m.id].hold && st.target - st.n > 3 && !voice.busy) { st.praised = true; } } }
+      st.badRep = false; rep(now); return;
+    }
+    if (voice.busy || now - st.tipAt < (tip ? 3800 : 6500)) return;
+    const nag = tip || (now - st.seenAt > 4000 ? "lost" : null) || (now - Math.max(st.repAt, st.seenAt - 1e9) > 11000 && !MOVES[m.id].hold ? "quiet" : null);
     if (nag) { st.tipAt = now; if (nag === "quiet") st.repAt = now; speak(nag); }
   }
   function rep(now) {
@@ -80,6 +116,7 @@ export function workout(view, go, only) {
     const left = st.target - st.n, secs = MOVE[sets[st.i].id].unit === "seconds";
     if (left <= 0) { wakeUp?.("full"); return; }
     if (st.hearing) return; // never talk over the person
+    if (st.praised) { st.praised = false; speak("better"); return; }
     if (left === 1 && !secs) speak("more"); else if (left === 2 && !secs && st.target > 5) speak("lasttwo");
     else if (st.n === Math.floor(st.target / 2) && st.target >= 8) speak("half");
     else if (!secs || st.n % 5 === 0) count(st.n);
@@ -91,7 +128,7 @@ export function workout(view, go, only) {
     let r; try { r = await talk({ ...o, move: inSet ? MOVE[m.id].say : "", done: st.n, target: st.target, excuses: st.inSet, past: store.excuses.slice(-4).map((x) => x.text) }); } catch (e) { if (!loose) toast(e.message); return; }
     if (!st.live || !r.heard || (loose && (r.kind === "other" || /^[\d\s.,।]*$/.test(r.heard) || r.heard.length < 4))) return;
     show(r.say, r.heard); say(r.say, { now: true }); st.repAt = performance.now(); st.tipAt = performance.now();
-    if (r.do === "stop") { st.pain.push(r.heard); wakeUp?.("pain"); return; }
+    if (r.do === "stop") { st.pain.push(r.heard); correct(null); wakeUp?.("pain"); return; }
     if (["tired", "busy", "bored", "later", "quit"].includes(r.kind)) { st.excuses.push({ at: Date.now(), text: r.heard, kind: r.kind, move: inSet ? m.id : "", did: r.do, need: r.do === "push" ? st.target : st.n + (r.more || 0) }); st.inSet++; }
     if (!inSet || st.phase !== "set") return;
     if (r.do === "deal" || r.do === "last") { st.target = Math.min(st.target, st.n + r.more); st.last = r.do === "last"; what(); }
@@ -119,7 +156,7 @@ export function workout(view, go, only) {
     layout(sets[0].id); face.still("face-calm"); $("#num", view).textContent = ""; skip.hidden = true; mic.hidden = true;
     voice.onlevel = (l) => { if (st.phase !== "set" && st.phase !== "how") face.talk(l); };
     tell.innerHTML = `<h1 class="mid">${only ? `Try ${plural(5, "rep")} of ${esc(MOVE[only].say)}` : "Can I watch you?"}</h1><p class="lede">I count through your camera. The picture stays on this device. Prop the phone up, two big steps away.</p><label class="tick"><input type="checkbox" id="ears" checked>Hear my excuses as I go</label><button class="btn" id="cam">Use the camera</button><button class="link" id="nocam">Go without it</button>`;
-    show(only ? "Five. That's all I ask." : `${sets.length} moves today. Ready when you are.`);
+    show(only ? "Five. That's all I ask." : name ? `${name}. ${plural(sets.length, "move")}, no breaks for excuses.` : `${plural(sets.length, "move")} today, stretches included. Ready when you are.`);
     const ears = $("#ears", view);
     const pick = new Promise((r) => { $("#cam", view).onclick = () => r(true); $("#nocam", view).onclick = () => r(false); });
     const cam = await pick; if (!st.live) return; wake();
@@ -130,46 +167,52 @@ export function workout(view, go, only) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } });
         if (!st.live) return stop(); video.srcObject = stream; await video.play(); await eyes(); if (!st.live) return stop();
-        st.cam = true; $("#bars", view).hidden = false; look();
+        st.cam = true; view.scrollTop = 0; $("#bars", view).hidden = false; look();
       } catch (e) { console.warn(e); toast(e.name === "NotAllowedError" ? "The camera is blocked, so follow my pace instead." : "No camera here, so follow my pace instead."); stream?.getTracks().forEach((t) => t.stop()); }
     }
     if (wantEars) { try { await openMic(); st.ears = true; listen(); } catch { toast("The microphone is blocked. I'll do the talking."); } }
     if (!st.live) return stop();
-    mic.hidden = false; tell.hidden = true; gym.classList.toggle("solo", !st.cam);
-    let last = "";
-    for (st.i = 0; st.i < sets.length && st.live; st.i++) { last = await move(sets[st.i]); if (!st.live) return; if (last === "pain" || last === "end") break; }
+    mic.hidden = false; tell.hidden = true; gym.classList.toggle("solo", !st.cam); st.begun = Date.now();
+    let last = "", part = only || name ? "none" : "";
+    for (st.i = 0; st.i < sets.length && st.live; st.i++) {
+      const k = sets[st.i].kind || "main"; if (part !== "none" && k !== part) { part = k; st.phase = "how"; st.set = 0; what(); layout(sets[st.i].id); if (st.i || k === "warm") { face.still("face-calm"); await speak(k, { now: true }); await wait(200); if (!st.live) return; } }
+      last = await move(sets[st.i]); if (!st.live) return; if (last === "pain" || last === "end") break; }
     finish(last);
   }
   async function move(m) {
     const secs = MOVE[m.id].unit === "seconds"; layout(m.id); warm(who(), m.id); st.set = 0; what(); number("");
     fetchAhead([...(secs ? [5, 10, 15, 20, 25, 30, 35, 40, 45] : Array.from({ length: Math.min(30, m.target) }, (_, i) => i + 1)).filter((n) => n < m.target)]);
-    const mine = { id: m.id, target: m.target, sets: [] }; st.results.push(mine);
-    st.phase = "how"; face.loop(m.id, 2.8); skip.hidden = false; skip.textContent = "Skip";
+    let mine = { id: m.id, target: m.target, sets: [], clean: 0, bad: 0, wrong: {}, kind: m.kind }; st.results.push(mine);
+    st.phase = "how"; face.loop(m.id); skip.hidden = false; skip.textContent = "Skip";
     skip.onclick = () => wakeUp?.("skip");
     if ((await Promise.race([speak("how_" + m.id, { now: true }).then(() => wait(voice.muted || voice.trouble ? 3500 : 250)), press()])) === "pain") return "pain";
     for (st.set = 0; st.set < m.sets && st.live; st.set++) {
-      what(); st.n = 0; st.target = m.target; st.inSet = 0; st.last = false; st.counter = new Counter(m.id); number("");
+      what(); st.n = 0; st.target = m.target; st.inSet = 0; st.last = false; st.counter = new Counter(m.id); st.bad = st.clean = 0; st.wrong = {}; st.badRep = false; correct(null); number("");
       if (st.cam) { st.phase = "frame"; if (!(await placed(m))) { if (!st.live) return ""; } }
       st.phase = "ready"; hush(); speak("three"); for (const n of [3, 2, 1]) { number(n); num.style.textShadow = "none"; await wait(750); if (!st.live) return ""; }
       number(0, `/${st.target}`); st.phase = "set"; st.repAt = st.seenAt = performance.now(); st.tipAt = st.repAt - 4500; // the first bad rep gets a word straight away
-      skip.textContent = "Done";
+      skip.textContent = "Done"; if (secs) { face.loop(m.id, undefined, true); if (st.cam || m.target > 12) speak("hold"); }
       const until = press(); if (!st.cam) pace(m);
       const why = await until; if (!st.live) return "";
-      st.phase = "after"; signal?.loose && signal.cancel?.(); bar.style.transform = "scaleY(0)";
+      st.phase = "after"; correct(null); mine.clean += st.clean; mine.bad += st.bad; for (const [k, n] of Object.entries(st.wrong)) mine.wrong[k] = (mine.wrong[k] || 0) + n; signal?.loose && signal.cancel?.(); bar.style.transform = "scaleY(0)";
       if (!st.cam && why === "skip") st.n = Math.min(st.n, st.target);
       mine.sets.push(st.n); for (const x of st.excuses.splice(0)) store.addExcuse({ at: x.at, text: x.text, kind: x.kind, move: x.move, won: x.did === "push" || x.did === "deal" || x.did === "last" ? st.n >= x.need : false });
       if (why === "pain" || why === "end") return why;
       if (st.last) { return "end"; }
       const lastSet = st.set === m.sets - 1, lastMove = st.i === sets.length - 1;
       if (lastSet && lastMove) return "done";
-      const got = await rest(lastSet ? sets[st.i + 1] : m, lastSet); if (got === "pain" || got === "end") return got;
-      st.phase = "how"; face.loop(m.id, 2.8);
+      const soft = !lastSet && st.bad > st.clean && easier(m.id), got = await rest(lastSet ? sets[st.i + 1] : m, lastSet, soft); if (got === "pain" || got === "end") return got;
+      if (got === "ease") { // the same number of sets, with the gentler move
+        m = { ...m, id: soft, target: Math.min(m.target, MOVE[soft].base[1]), sets: m.sets - st.set - 1 }; mine = { id: m.id, target: m.target, sets: [], clean: 0, bad: 0, wrong: {}, kind: m.kind }; st.results.push(mine); st.set = -1; sets[st.i] = m; warm(who(), m.id); layout(m.id);
+        st.phase = "how"; face.loop(m.id); await speak("how_" + m.id, { now: true }); continue;
+      }
+      st.phase = "how"; face.loop(m.id);
     }
     return "done";
   }
   async function placed(m) { // waits until the whole body is in the picture
     const lying = MOVES[m.id].lying; let good = 0, told = performance.now() - 5200, out = null; skip.textContent = "Start anyway"; press().then((v) => (out = v));
-    face.loop(m.id, 2.8);
+    face.loop(m.id); show(facing(m.id, lying));
     while (st.live && !out) {
       const f = framing(st.points, lying); good = f === "good" ? good + 1 : 0; if (good > 7) break;
       if (f !== "good" && !voice.busy && performance.now() - told > 8000) { told = performance.now(); speak(lying ? "frame_low" : "frame"); }
@@ -179,27 +222,27 @@ export function workout(view, go, only) {
     wakeUp = null; return true;
   }
   async function pace(m) { // no camera: the coach sets the rhythm and the person follows
-    const each = MOVE[m.id].pace * 1000 * (m.id === "knees" || m.id === "jack" ? 1 : 0.95), mySet = st.set, myMove = st.i;
-    face.loop(m.id, m.id === "knees" ? 1.4 : m.id === "jack" ? 2.4 : each / 1000);
+    const each = MOVE[m.id].pace * 1000, mySet = st.set, myMove = st.i; // two counted sides make one round of the film
+    if (MOVE[m.id].unit === "reps") face.loop(m.id, (each / 1000) * (MOVES[m.id].each ? 2 : 1));
     while (st.live && st.phase === "set" && st.set === mySet && st.i === myMove) { await wait(each); if (st.live && st.phase === "set" && st.set === mySet && st.i === myMove && !st.paused) rep(performance.now()); }
   }
-  async function rest(next, change) {
-    st.phase = "rest"; const secs = me.level > 1 ? 30 : 25; face.stop(); face = fig($(".led .fig", view), { colours: hues(g) }); face.mood = "proud"; face.still("face-proud"); led.classList.remove("low");
-    speak("setdone"); skip.textContent = "Skip the rest"; let out = null; press().then((v) => (out = v));
+  async function rest(next, change, soft) {
+    st.phase = "rest"; const secs = next.kind || sets[st.i].kind ? 8 : me.level > 1 ? 30 : 25; face.stop(); face = fig($(".led .fig", view), { colours: hues(g) }); face.mood = "proud"; face.still("face-proud"); led.classList.remove("low");
+    speak(soft ? "gentler" : st.clean >= 5 && !st.bad ? "clean" : "setdone"); skip.textContent = "Skip the rest"; let out = null; press().then((v) => (out = v)); ease.hidden = !soft; if (soft) { ease.textContent = `Do ${MOVE[soft].say} instead`; ease.onclick = () => wakeUp?.("ease"); }
     for (let s = secs; s > 0 && st.live && !out; s--) { number(s); num.style.textShadow = "none"; $("#what", view).innerHTML = `Rest<small>Next: ${esc(MOVE[next.id].name)}, ${next.target}</small>`; for (let k = 0; k < 10 && !out && st.live; k++) await wait(100); }
-    wakeUp = null; number(""); if (!st.live) return ""; if (out !== "pain" && out !== "end") { layout(next.id); if (!change) speak("resume", { now: true }); }
+    wakeUp = null; ease.hidden = true; skip.hidden = true; number(""); if (!st.live) return ""; if (out !== "pain" && out !== "end") { layout(next.id); if (!change && out !== "ease") speak("resume", { now: true }); }
     face.mood = "calm"; return out;
   }
   function stop() { st.live = false; st.cam = false; st.ears = false; signal?.cancel?.(); wakeUp?.(""); voice.onlevel = null; stream?.getTracks().forEach((t) => t.stop()); closeMic(); lock?.release().catch(() => {}); lock = null; face?.stop(); }
   function finish(why) {
-    const moves = st.results.filter((m) => m.sets.length).map((m) => ({ id: m.id, target: m.target, done: Math.round(m.sets.reduce((a, b) => a + b, 0) / m.sets.length), total: m.sets.reduce((a, b) => a + b, 0), best: Math.max(...m.sets) }));
+    const moves = st.results.filter((m) => m.sets.length).map((m) => ({ id: m.id, target: m.target, done: Math.round(m.sets.reduce((a, b) => a + b, 0) / m.sets.length), total: m.sets.reduce((a, b) => a + b, 0), best: Math.max(...m.sets), kind: m.kind, ...(stream && m.clean + m.bad > 2 ? { form: Math.round((100 * m.clean) / (m.clean + m.bad)), fix: Object.entries(m.wrong).sort((a, b) => b[1] - a[1])[0]?.[0] || "" } : {}) }));
     const hurt = why === "pain"; stop(); if (!hurt) hush();
-    const end = (pain) => { const x = { day: today, at: Date.now(), moves, pain, finished: why === "done", camera: !!stream }; if (!only && moves.some((m) => m.total > 0)) store.addDay(x); go("/done", { ...x, only, hurt }); };
+    const end = (pain) => { const x = { day: today, at: Date.now(), moves, pain, finished: why === "done" && moves.every((m) => m.total > 0), camera: !!stream, mins: Math.max(1, Math.round((Date.now() - (st.begun || Date.now())) / 60000)), extra: !!name, name }; for (const p of pain) store.setPain(p, today); if (!only && moves.some((m) => m.total > 0)) store.addDay(x); if (!hurt && !moves.some((m) => m.total > 0)) { toast("Nothing done, so nothing noted. I'm still here."); go(only ? `/moves/${only}` : "/today"); return; } go("/done", { ...x, only, hurt }); };
     if (!hurt) return end([]);
-    view.innerHTML = `<section class="over dark"><canvas class="fig"></canvas><h1 class="big">Where does it hurt?</h1><p class="lede">I'll leave it alone for three days. If it is your chest, or you feel dizzy or short of breath, get medical help now.</p><div class="chips" style="justify-content:center">${[["knee", "Knee"], ["back", "Back"], ["shoulder", "Shoulder"], ["wrist", "Wrist"], ["", "Somewhere else"]].map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join("")}</div></section>`;
-    const f = fig($(".fig", view)); f.still("face-care"); $$(".chip", view).forEach((b) => (b.onclick = () => { f.stop(); end(b.dataset.v ? [b.dataset.v] : ["knee", "back", "shoulder", "wrist"]); }));
+    view.innerHTML = `<section class="over dark"><canvas class="fig"></canvas><h1 class="big">Where does it hurt?</h1><p class="lede">I'll leave it alone for three days. If it is your chest, or you feel dizzy or short of breath, get medical help now.</p><div class="chips" style="justify-content:center">${[...Object.entries(JOINTS), ["", "Somewhere else"]].map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join("")}</div></section>`;
+    const f = fig($(".fig", view)); f.still("face-care"); $$(".chip", view).forEach((b) => (b.onclick = () => { f.stop(); end(b.dataset.v ? [b.dataset.v] : Object.keys(JOINTS)); }));
   }
-  $("#end", view).onclick = () => { if (st.phase === "check" || !st.results.some((m) => m.sets.length || st.n)) { stop(); hush(); go(only ? "/moves/" + only : "/today"); return; } if (st.phase === "set" && st.results.length) st.results.at(-1).sets.push(st.n); finish("end"); };
+  $("#end", view).onclick = () => { if (st.phase === "check" || !st.results.some((m) => m.sets.length || st.n)) { stop(); hush(); go(only ? "/moves/" + only : name ? "/moves" : "/today"); return; } if (st.phase === "set" && st.results.length) st.results.at(-1).sets.push(st.n); finish("end"); };
   start();
   window.gym = st; // handy in the browser console
   return () => { if (st.live) { stop(); hush(); } };

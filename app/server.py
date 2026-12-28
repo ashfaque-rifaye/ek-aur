@@ -105,6 +105,22 @@ def talk(request: Request, audio: UploadFile | None = File(None), text: str = Fo
     return guard(voice.answer, text, who, lang, re.sub(r"[^\w .'-]", "", name), move, done, target, excuses, clean, k)
 
 
+@app.post("/api/trainer")
+def trainer(request: Request, audio: UploadFile | None = File(None), text: str = Form("", max_length=400), who: str = Form("arjun"), lang: str = Form("hi-IN"), name: str = Form("", max_length=30), facts: str = Form("", max_length=900), x_sarvam_key: str | None = Header(None)):
+    """The coach outside a workout: hears a request and answers with an action for the app plus something to say."""
+    check(who, lang)
+    k = own_key(x_sarvam_key)
+    fair(request, "talk", k)
+    if audio is not None:
+        raw = audio.file.read(3_000_001)
+        if len(raw) > 3_000_000:
+            raise HTTPException(413, "That recording is too long.")
+        text = guard(voice.listen, raw, audio.content_type or "audio/webm", lang, k) if len(raw) > 800 else ""
+    if not text.strip():
+        return {"heard": "", "do": "none", "say": ""}
+    return guard(voice.trainer, text.strip(), who, lang, re.sub(r"[^\w .'-]", "", name), re.sub(r"[\r\n{}<>]", " ", facts), k)
+
+
 @app.post("/api/listen")
 def listen(request: Request, audio: UploadFile = File(...), lang: str = Form("hi-IN"), x_sarvam_key: str | None = Header(None)):
     check("arjun", lang)

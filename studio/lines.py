@@ -1,6 +1,6 @@
 """Writes the coach's fixed lines in every language, and bakes the Hindi and English voices.
 
-Hindi and English are written by hand. Sarvam Translate does the other eight. python studio/lines.py [--bake]
+Hindi and English are written by hand. Sarvam Translate does the other eight, and hand.py corrects what it got wrong. python studio/lines.py [--bake]
 """
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 from app import coach, voice
 from sarvamai.errors import TooManyRequestsError
+from hand import HAND
 
 # {n} and {move} are filled in by the app. m / w: said by Arjun / said by Tara, where Hindi grammar differs.
 LINES = {
@@ -33,6 +34,29 @@ LINES = {
     "short": ("You showed up, and that counts. We finish it next time.", "आज आए, यही बड़ी बात है। अगली बार पूरा करेंगे।"),
     "comeback": ("Look who's back! We start light today.", "देखो कौन आया! आज हल्के से शुरू करते हैं।"),
     "rest": ("It's your rest day. Go stretch, drink water and brag a little.", "आज रेस्ट का दिन है। थोड़ा स्ट्रेच करो, पानी पियो, और थोड़ी शेख़ी मारो।"),
+    # correcting, live
+    "legs": ("Straighten your legs a little more.", "पैर थोड़े और सीधे करो।"),
+    "heels": ("Keep your heels flat on the floor.", "एड़ी नीचे। वज़न एड़ी पर रखो।"),
+    "guard": ("Hands up, guard your face.", "हाथ ऊपर, चेहरे के सामने।"),
+    "better": ("Yes! Exactly like that.", "हाँ! बिल्कुल ऐसे ही।"),
+    "clean": ("Every single one was clean. Beautiful.", "एक एक रेप साफ़ था। बहुत बढ़िया।"),
+    "gentler": ("That one is fighting you. Let's do the gentler version.", "यह वाला भारी पड़ रहा है। चलो, इसका आसान वाला करते हैं।"),
+    "angle": ("Turn a little to the side, so I can see your arms.", "थोड़ा तिरछे खड़े हो जाओ, ताकि हाथ साफ़ दिखें।"),
+    # a trainer, not only a counter
+    "warm": ("Warm up first. Slow and easy.", "पहले वार्म अप। आराम से, धीरे धीरे।"),
+    "main": ("You're warm. Now the real work.", "शरीर गरम हो गया। अब असली काम।"),
+    "cool": ("Hard part done. Now stretch and let your breath come down.", "मुश्किल हिस्सा ख़त्म। अब स्ट्रेच करो, और साँस को आराम दो।"),
+    "hold": ("Hold it there. Breathe slowly.", "यहीं रुको। धीरे धीरे साँस लो।"),
+    "howday": ("How is your body today? Tell me the truth.", "आज शरीर कैसा है? सच सच बताना।"),
+    "tiredday": ("Then we go light today. Showing up is the hard part.", "तो आज हल्का रखते हैं। आना ही सबसे मुश्किल काम है।"),
+    "greatday": ("Lovely. Then you get a little extra.", "वाह! तो आज थोड़ा सा ज़्यादा।"),
+    "painask": ("Tell me where it hurts. We'll go around it.", "बताओ कहाँ दर्द है। उसे छोड़कर बाक़ी करेंगे।"),
+    "paincare": ("Okay. Let's take care of that first.", "ठीक है। पहले उसका ध्यान रखते हैं।"),
+    "paingone": ("Good news! We bring those moves back slowly.", "बढ़िया ख़बर! वो एक्सरसाइज़ अब धीरे धीरे वापस लाएँगे।"),
+    "painstill": ("Then that part keeps resting. If it isn't better in a few days, please see a doctor.", "तो उस हिस्से को अभी आराम। कुछ दिन में ठीक न हो, तो डॉक्टर को दिखाना।"),
+    "red": ("Stop everything and sit down. This needs a doctor, not a coach. Please get medical help now.", "सब बंद करो और बैठ जाओ। इसके लिए कोच नहीं, डॉक्टर चाहिए। अभी मदद बुलाओ।"),
+    "water": ("Noted. Your muscles say thank you.", "लिख लिया। मसल्स की तरफ़ से थैंक यू।"),
+    "badge": ("You earned a new badge!", "नया बैज मिला है!"),
 }
 for k, (en, hi) in {
     "squat": ("Feet shoulder width apart. Sit back as if there is a chair, chest up, and push through your heels.", "पैर कंधे जितने खुले। जैसे कुर्सी पर बैठ रहे हो, वैसे पीछे बैठो। छाती ऊपर, और एड़ी से ज़ोर लगाकर उठो।"),
@@ -42,6 +66,27 @@ for k, (en, hi) in {
     "jack": ("Jump your feet out and swing your arms up, then jump back in. Land softly.", "कूदकर पैर खोलो, हाथ ऊपर, फिर कूदकर वापस। धीरे से उतरना।"),
     "knees": ("Run on the spot and bring each knee up to hip height. Stay light on your feet.", "एक ही जगह दौड़ो, और हर घुटना कमर तक लाओ। पैर हल्के रखो।"),
     "plank": ("Elbows under your shoulders, body in one straight line. Squeeze your stomach and keep breathing.", "कोहनी कंधों के नीचे, शरीर एक सीधी लाइन में। पेट कसकर रखो, और साँस लेते रहो।"),
+    "sumo": ("Feet wide, toes turned out. Sit straight down with your chest tall, knees over your toes, and push back up.", "पैर चौड़े, पंजे बाहर की तरफ़। छाती सीधी रखकर नीचे बैठो, घुटने पंजों के ऊपर, और फिर उठो।"),
+    "sidelunge": ("Feet very wide. Sit over one foot and keep the other leg straight. Then the other side.", "पैर बहुत चौड़े। एक पैर के ऊपर बैठो, दूसरा पैर सीधा। फिर दूसरी तरफ़।"),
+    "calf": ("Rise up on your toes as high as you can, hold for a moment, and come down slowly.", "पंजों पर जितना ऊपर हो सके उठो, एक पल रुको, और धीरे से नीचे।"),
+    "kneepush": ("Knees on the floor, body straight from knees to shoulders. Lower your chest, then push the floor away.", "घुटने ज़मीन पर, घुटनों से कंधों तक शरीर सीधा। छाती नीचे लाओ, फिर ज़मीन को धक्का दो।"),
+    "punch": ("Stand a little sideways, fists by your chin. Punch straight ahead, one hand and then the other.", "थोड़ा तिरछे खड़े हो, मुट्ठियाँ ठुड्डी के पास। सीधा पंच मारो, एक हाथ, फिर दूसरा।"),
+    "superman": ("Lie on your stomach with your arms ahead. Lift your arms, chest and legs together, then come down softly.", "पेट के बल लेटो, हाथ आगे। हाथ, छाती और पैर एक साथ उठाओ, फिर आराम से नीचे।"),
+    "birddog": ("On your hands and knees, stretch one arm forward and the opposite leg back. Come back and switch.", "हाथों और घुटनों पर आओ। एक हाथ आगे, और उल्टा पैर पीछे सीधा करो। वापस, फिर दूसरी तरफ़।"),
+    "crunch": ("Lie down with your knees bent and hands behind your head. Curl your shoulders up. Don't pull your neck.", "लेटो, घुटने मुड़े, हाथ सिर के पीछे। कंधे ऊपर उठाओ। गर्दन मत खींचना।"),
+    "legraise": ("Lie flat with your legs straight. Lift them up to the ceiling and lower them slowly. Keep your back on the floor.", "सीधे लेटो, पैर सीधे। पैर छत की तरफ़ उठाओ और धीरे से नीचे लाओ। पीठ ज़मीन पर रहे।"),
+    "bicycle": ("Hands behind your head, shoulders up. Bring one knee in while the other leg goes long, and turn towards the knee.", "हाथ सिर के पीछे, कंधे ऊपर। एक घुटना अंदर, दूसरा पैर सीधा, और घुटने की तरफ़ मुड़ो।"),
+    "crosscrunch": ("Hands behind your head. Lift one knee and bring the opposite elbow towards it. Then switch.", "हाथ सिर के पीछे। एक घुटना उठाओ और उल्टी कोहनी उसकी तरफ़ लाओ। फिर दूसरी तरफ़।"),
+    "climber": ("Start like a push-up. Drive one knee towards your chest, then the other, as if you are running.", "पुश अप की पोज़िशन में आओ। एक घुटना छाती की तरफ़, फिर दूसरा, जैसे दौड़ रहे हो।"),
+    "buttkick": ("Run on the spot and kick your heels up towards your seat. Keep your knees pointing down.", "एक ही जगह दौड़ो और एड़ी पीछे कमर की तरफ़ मारो। घुटने नीचे की ओर रहें।"),
+    "jumpsquat": ("Squat down, then jump up tall. Land softly, straight into the next one.", "स्क्वाट में बैठो, फिर ऊपर कूदो। आराम से उतरो, और सीधे अगला।"),
+    "armcircle": ("Arms straight. Draw the biggest circles you can, slowly.", "हाथ सीधे। जितने बड़े हो सकें, उतने बड़े गोले बनाओ, धीरे धीरे।"),
+    "sidebend": ("One arm over your head, and lean to the side. Feel the stretch along your ribs. Then switch.", "एक हाथ सिर के ऊपर, और बगल में झुको। पसलियों में खिंचाव महसूस करो। फिर दूसरी तरफ़।"),
+    "catcow": ("On your hands and knees. Look up and let your belly drop, then round your back like a cat.", "हाथों और घुटनों पर। ऊपर देखो और पेट नीचे छोड़ो, फिर बिल्ली की तरह पीठ गोल करो।"),
+    "fold": ("Fold forward from your hips and let your head and arms hang. Bend your knees a little if you need to.", "कमर से आगे झुको, सिर और हाथ ढीले छोड़ दो। ज़रूरत हो तो घुटने थोड़े मोड़ लो।"),
+    "cobra": ("Lie on your stomach, hands beside your chest. Lift your chest gently and look ahead.", "पेट के बल लेटो, हाथ छाती के पास। धीरे से छाती उठाओ और सामने देखो।"),
+    "dog": ("From your hands and knees, lift your hips high and press your heels towards the floor.", "हाथों और घुटनों से, कमर को ऊपर उठाओ और एड़ियाँ ज़मीन की तरफ़ दबाओ।"),
+    "child": ("Sit back on your heels, stretch your arms forward, and rest your forehead on the floor.", "एड़ियों पर बैठो, हाथ आगे फैलाओ, और माथा ज़मीन पर टिका दो।"),
 }.items():
     LINES["how_" + k] = (en, hi)
 
@@ -50,8 +95,20 @@ for k, (en, hi) in {
 HOME = [("मेरी डायरी में कल नाम का कोई दिन नहीं है। चलो, नीचे!", "arjun", "hi-IN"), ("हीरो बच जाएगा। तुम बस तीन और करो।", "tara", "hi-IN"), (coach.STOP["hi-IN"], "tara", "hi-IN")]
 
 
+# Gym shorthand translates badly ("Chest up" came back as "sleep on your chest"), so the other eight languages start from full, plain sentences.
+PLAIN = {
+    "chest": "Lift your chest and look straight ahead.", "hips-low": "Lift your hips higher. Keep your body in one straight line.", "low": "Go down a little more.", "feet": "Open your feet wider when you jump.",
+    "heels": "Keep your heels flat on the floor.", "knees": "Keep your knees apart, over your toes.", "legs": "Make your legs a little straighter.", "guard": "Raise your hands and protect your face.",
+    "better": "Yes! That is exactly right.", "clean": "You did every one of them correctly. Very good.", "gentler": "This exercise is a bit too hard today. Let us do an easier one.",
+    "warm": "First we warm up the body. Do it slowly.", "main": "Your body is warm now. Now the real exercise begins.", "cool": "The hard part is over. Now stretch your body and breathe slowly.", "hold": "Stay in this position. Breathe slowly.",
+    "tiredday": "Then we will do less today. You came, and that is the hardest part.", "greatday": "Very good! Then we will do a little more today.", "painask": "Tell me where it hurts. We will leave that part and do the rest.",
+    "painstill": "Then that part must rest more. If it is not better in a few days, please see a doctor.", "paingone": "Very good news! We will bring those exercises back slowly.", "water": "I wrote it down. Your muscles say thank you.",
+}
+
+
 def line(key, lang, who):
     en, hi = LINES[key]
+    if lang not in ("hi-IN", "en-IN"): en = PLAIN.get(key, en)
     en = en.replace("{coach}", coach.COACHES[who]["name"])
     if lang == "en-IN": return en
     if lang == "hi-IN": return hi[{"arjun": "m", "tara": "w"}[who]] if isinstance(hi, dict) else hi
@@ -75,6 +132,7 @@ def main():
     def put(l, k):
         for w in coach.COACHES:
             mine = old.setdefault(l, {}).setdefault(w, {})
+            if k in HAND.get(l, {}): mine[k] = HAND[l][k]; continue
             if k in mine and l not in ("hi-IN", "en-IN"): continue
             # only the greeting names the coach, so every other line is translated once
             mine[k] = old[l]["arjun"][k] if w == "tara" and k != "hello" and l not in ("hi-IN", "en-IN") else patient(line, k, l, w)

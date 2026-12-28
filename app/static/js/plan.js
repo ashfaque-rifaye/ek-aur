@@ -1,63 +1,134 @@
 // Decides each day's workout. Ordinary rules, so anyone can see why a number changed.
 
+// joints: what the move loads. base: starting reps (or seconds) for level 1, 2 and 3. jump: noisy for the neighbours. floor: needs a mat.
+const M = (name, say, part, works, joints, pace, base, o = {}) => ({ name, say, part, works, joints, pace, base, unit: o.hold ? "seconds" : "reps", ...o });
 export const MOVE = {
-  squat: { name: "Squat", say: "squats", unit: "reps", joints: ["knee"], works: "Thighs and glutes", pace: 3 },
-  lunge: { name: "Lunge", say: "lunges", unit: "reps", joints: ["knee"], works: "Thighs, glutes and balance", pace: 3.4 },
-  pushup: { name: "Push-up", say: "push-ups", unit: "reps", joints: ["shoulder", "wrist"], works: "Chest, shoulders and arms", pace: 3 },
-  bridge: { name: "Glute bridge", say: "bridges", unit: "reps", joints: [], works: "Glutes and lower back", pace: 3 },
-  jack: { name: "Jumping jack", say: "jumping jacks", unit: "reps", joints: ["knee", "shoulder"], works: "Whole body and breath", pace: 1.2 },
-  knees: { name: "High knees", say: "high knees", unit: "reps", joints: ["knee"], works: "Legs, core and breath", pace: .7 },
-  plank: { name: "Plank", say: "plank", unit: "seconds", joints: ["shoulder", "wrist", "back"], works: "Core and shoulders", pace: 1 },
+  squat: M("Squat", "squats", "legs", "Thighs and glutes", ["knee"], 3, [8, 12, 18]),
+  sumo: M("Sumo squat", "sumo squats", "legs", "Inner thighs and glutes", ["knee", "hip"], 3, [8, 12, 18]),
+  lunge: M("Lunge", "lunges", "legs", "Thighs, glutes and balance", ["knee", "ankle"], 3.4, [6, 10, 14]),
+  sidelunge: M("Side lunge", "side lunges", "legs", "Hips and inner thighs", ["knee", "hip"], 3.4, [6, 10, 14]),
+  calf: M("Calf raise", "calf raises", "legs", "Calves and ankles", ["ankle"], 2, [12, 18, 25]),
+  bridge: M("Glute bridge", "bridges", "back", "Glutes and lower back", [], 3, [8, 12, 18], { floor: true }),
+  pushup: M("Push-up", "push-ups", "arms", "Chest, shoulders and arms", ["shoulder", "wrist", "elbow"], 3, [4, 8, 14], { floor: true }),
+  kneepush: M("Knee push-up", "knee push-ups", "arms", "Chest and arms, gentler start", ["shoulder", "wrist", "elbow", "knee"], 3, [5, 10, 16], { floor: true }),
+  punch: M("Boxing punches", "punches", "arms", "Shoulders, arms and breath", ["shoulder", "elbow"], 0.65, [20, 30, 50]),
+  superman: M("Superman", "supermans", "back", "Whole back", ["back", "neck"], 3, [6, 10, 15], { floor: true }),
+  birddog: M("Bird dog", "bird dogs", "back", "Back, balance and core", ["wrist", "knee"], 3.4, [6, 10, 14], { floor: true }),
+  plank: M("Plank", "plank", "core", "Core and shoulders", ["shoulder", "back", "elbow"], 1, [15, 25, 45], { hold: true, floor: true }),
+  crunch: M("Crunch", "crunches", "core", "Front of the stomach", ["neck", "back"], 2.6, [8, 14, 20], { floor: true }),
+  legraise: M("Leg raise", "leg raises", "core", "Lower stomach", ["back", "hip"], 3.2, [6, 10, 15], { floor: true }),
+  bicycle: M("Bicycle crunch", "bicycles", "core", "Sides of the stomach", ["neck", "back"], 1.1, [12, 20, 30], { floor: true }),
+  crosscrunch: M("Knee to elbow", "knee to elbows", "core", "Stomach, standing up", [], 2, [10, 16, 24]),
+  climber: M("Mountain climber", "mountain climbers", "cardio", "Core, shoulders and breath", ["wrist", "shoulder", "knee"], 0.7, [16, 24, 40], { floor: true }),
+  jack: M("Jumping jack", "jumping jacks", "cardio", "Whole body and breath", ["knee", "shoulder", "ankle"], 1.2, [12, 20, 30], { jump: true }),
+  knees: M("High knees", "high knees", "cardio", "Legs, core and breath", ["knee", "ankle"], 0.7, [16, 24, 40], { jump: true }),
+  buttkick: M("Butt kicks", "butt kicks", "cardio", "Back of the legs and breath", ["knee", "ankle"], 0.6, [16, 24, 40], { jump: true }),
+  jumpsquat: M("Jump squat", "jump squats", "cardio", "Power in the legs", ["knee", "ankle", "back"], 2.4, [5, 8, 12], { jump: true }),
+  armcircle: M("Arm circles", "arm circles", "stretch", "Wakes up the shoulders", [], 2.2, [8, 10, 12]),
+  sidebend: M("Side bend", "side bends", "stretch", "Waist and ribs", [], 3, [6, 8, 10]),
+  catcow: M("Cat and cow", "cat cows", "stretch", "Loosens the whole back", ["wrist", "knee"], 3.6, [6, 8, 10], { floor: true }),
+  fold: M("Forward fold", "forward fold", "stretch", "Back of the legs", ["back"], 1, [15, 20, 30], { hold: true }),
+  cobra: M("Cobra", "cobra", "stretch", "Opens the chest and stomach", ["back", "wrist"], 1, [15, 20, 30], { hold: true, floor: true }),
+  dog: M("Downward dog", "downward dog", "stretch", "Calves, back and shoulders", ["wrist", "shoulder"], 1, [15, 20, 30], { hold: true, floor: true }),
+  child: M("Child's pose", "child's pose", "stretch", "Rests the back", ["knee"], 1, [20, 25, 30], { hold: true, floor: true }),
 };
+export const PARTS = { legs: "Legs", arms: "Arms", back: "Back", core: "Core", cardio: "Breath", stretch: "Stretch" };
+export const JOINTS = { knee: "Knee", back: "Back", shoulder: "Shoulder", wrist: "Wrist", neck: "Neck", ankle: "Ankle", hip: "Hip", elbow: "Elbow" };
+const FAST = new Set(["jack", "knees", "buttkick", "punch", "climber", "bicycle"]);
+const stepFor = (id) => (MOVE[id].unit === "seconds" ? 5 : FAST.has(id) ? 4 : 1);
 
-// starting reps (or seconds) for level 1, 2 and 3
-const BASE = { squat: [8, 12, 18], lunge: [6, 10, 14], pushup: [4, 8, 14], bridge: [8, 12, 18], jack: [12, 20, 30], knees: [16, 24, 40], plank: [15, 25, 45] };
 const DAYS = {
-  strong: [["squat", "pushup", "bridge", "plank"], ["lunge", "pushup", "plank", "bridge"], ["squat", "bridge", "pushup", "lunge"]],
-  lean: [["jack", "squat", "knees", "plank"], ["knees", "lunge", "jack", "bridge"], ["jack", "pushup", "knees", "squat"]],
-  move: [["squat", "bridge", "jack"], ["lunge", "plank", "bridge"], ["jack", "squat", "plank"]],
+  strong: [["squat", "pushup", "bridge", "plank", "calf"], ["lunge", "superman", "crunch", "kneepush", "sumo"], ["sumo", "pushup", "birddog", "legraise", "squat"]],
+  lean: [["jack", "squat", "climber", "plank", "punch"], ["buttkick", "lunge", "punch", "bicycle", "squat"], ["knees", "sumo", "jumpsquat", "crosscrunch", "pushup"]],
+  move: [["squat", "bridge", "crosscrunch", "birddog", "calf"], ["sumo", "kneepush", "punch", "calf", "bridge"], ["sidelunge", "bridge", "birddog", "crosscrunch", "squat"]],
+  back: [["bridge", "birddog", "crosscrunch", "superman", "calf"], ["birddog", "squat", "bridge", "plank", "sumo"], ["superman", "bridge", "sidelunge", "birddog", "crosscrunch"]],
 };
-const SWAP = ["bridge", "squat", "plank", "pushup", "jack", "lunge", "knees"];
+// Twelve sessions, four weeks. The numbers still grow by the same rules.
+export const PROGRAMS = {
+  pushup: { name: "My first push-up", about: "From the knees to the real thing.", who: "arjun", days: [["kneepush", "plank", "superman", "squat", "crunch"], ["kneepush", "birddog", "plank", "bridge", "punch"], ["pushup", "kneepush", "superman", "plank", "sumo"]] },
+  legs: { name: "Stairs without drama", about: "Strong legs, steady knees.", who: "tara", days: [["squat", "bridge", "calf", "sidelunge", "plank"], ["sumo", "lunge", "calf", "bridge", "crunch"], ["lunge", "squat", "sidelunge", "calf", "birddog"]] },
+  desk: { name: "I sit all day", about: "Undo eight hours of chair.", who: "arjun", days: [["bridge", "birddog", "superman", "squat", "crosscrunch"], ["birddog", "sumo", "bridge", "punch", "calf"], ["superman", "sidelunge", "birddog", "bridge", "plank"]] },
+  quiet: { name: "Don't wake the neighbours", about: "Out of breath, zero jumping.", who: "tara", days: [["punch", "squat", "climber", "crosscrunch", "sumo"], ["climber", "lunge", "punch", "bicycle", "squat"], ["crosscrunch", "sidelunge", "punch", "climber", "bridge"]] },
+};
+// One-off sessions. Numbers are for level 1 and grow with the level.
+export const QUICK = {
+  wake: { name: "Wake me up", mins: 4, moves: ["armcircle", "sidebend", "crosscrunch", "squat"] },
+  desk: { name: "Desk break", mins: 4, moves: ["armcircle", "sidebend", "calf", "fold"] },
+  abs: { name: "Just abs", mins: 6, moves: ["crunch", "legraise", "bicycle", "plank"] },
+  sweat: { name: "Sweat, fast", mins: 6, moves: ["jack", "punch", "knees", "jumpsquat"] },
+  sleep: { name: "Before bed", mins: 5, moves: ["catcow", "child", "cobra", "dog", "fold"] },
+};
+const WARM = ["armcircle", "crosscrunch", "sidebend", "punch"], COOL = ["fold", "child", "cobra", "dog", "catcow"];
+const lvl = (me) => Math.min(3, Math.max(1, me.level || 1)) - 1;
+
+// The nearest move that does the same job and spares the sore places.
+export function stand_in(id, ok, taken = []) {
+  const m = MOVE[id], can = Object.keys(MOVE).filter((x) => x !== id && MOVE[x].part !== "stretch" && ok(x) && !taken.includes(x));
+  return can.find((x) => MOVE[x].part === m.part && !!MOVE[x].jump <= !!m.jump) || can.find((x) => MOVE[x].part === m.part) || can.find((x) => !MOVE[x].jump) || null;
+}
+const EASIER = { pushup: "kneepush", jumpsquat: "squat", jack: "crosscrunch", bicycle: "crunch", lunge: "squat", legraise: "crunch", climber: "plank" };
+export const easier = (id) => EASIER[id] || null;
 
 export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const back = (key, n) => { const [y, m, d] = key.split("-").map(Number); return day(new Date(y, m - 1, d - n)); };
 export const between = (a, b) => Math.round((Date.parse(b + "T12:00Z") - Date.parse(a + "T12:00Z")) / 864e5);
 const weekday = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); };
 
-// me: { goal, level, days: [0-6], sore: [joints] }   log: [{ day, moves: [{ id, done, target }], pain: [joints], finished }]
-export function plan(me, log, today) {
-  const past = log.filter((x) => x.day < today).sort((a, b) => (a.day < b.day ? -1 : 1));
-  const last = past.at(-1), gap = last ? between(last.day, today) : 0;
-  // a joint that hurt in the last 3 days is left alone, and so is anything the person told us about
-  const rest = new Set([...(me.sore || []), ...log.filter((x) => x.day <= today && between(x.day, today) <= 3).flatMap((x) => x.pain || [])]);
-  const ok = (id) => !MOVE[id].joints.some((j) => rest.has(j));
-  const list = DAYS[me.goal] || DAYS.move;
+// Everything that should be left alone today: what the person told us about, and anything that hurt in the last three days.
+// A pain they have marked as gone stops counting. One they say is still there starts its three days again.
+export function resting(me, log, today, pains = []) {
+  const gone = new Set(pains.filter((p) => p.gone && !pains.some((q) => q.place === p.place && !q.gone)).map((p) => p.place));
+  return new Set([...(me.sore || []), ...log.filter((x) => x.day <= today && between(x.day, today) <= 3).flatMap((x) => x.pain || []).filter((x) => !gone.has(x)), ...pains.filter((p) => !p.gone && between(p.last, today) <= 3).map((p) => p.place)]);
+}
+
+// me: { goal, level, days: [0-6], sore: [joints], mins, quiet, program: { id, from } }   log: [{ day, moves: [{ id, done, target }], pain: [joints], finished }]
+// now: { mood: "great" | "okay" | "tired", pains: [{ place, last, gone }], swaps: { from: to } }
+export function plan(me, log, today, now = {}) {
+  const past = log.filter((x) => x.day < today && !x.extra).sort((a, b) => (a.day < b.day ? -1 : 1));
+  const last = past.at(-1), gap = last ? between(last.day, today) : 0, L = lvl(me), mins = me.mins || 10, tired = now.mood === "tired";
+  const rest = resting(me, log, today, now.pains), ok = (id) => !MOVE[id].joints.some((j) => rest.has(j)) && !(me.quiet && MOVE[id].jump);
+  const prog = me.program && PROGRAMS[me.program.id], mine = prog ? past.filter((x) => x.day >= me.program.from).length : past.length;
+  const list = prog?.days || DAYS[me.goal] || DAYS.move, wish = list[mine % list.length], many = Math.max(2, (mins <= 5 ? 2 : mins <= 10 ? 4 : 5) - (tired && mins > 5 ? 1 : 0));
   const picked = [];
-  for (const id of list[past.length % list.length]) {
-    const use = ok(id) ? id : SWAP.find((s) => ok(s) && !picked.includes(s) && !list[past.length % list.length].includes(s));
+  for (let id of wish) {
+    if (picked.length >= many) break;
+    if (L === 0 && !prog && (id === "pushup" || id === "jumpsquat")) id = EASIER[id]; // beginners start with the gentler one
+    if (now.swaps?.[id] && MOVE[now.swaps[id]]) id = now.swaps[id];
+    const use = ok(id) && !picked.includes(id) ? id : stand_in(id, ok, [...picked, ...wish]);
     if (use && !picked.includes(use)) picked.push(use);
   }
   const back2 = gap >= 4;
   const moves = picked.map((id) => {
-    const mine = past.flatMap((x) => x.moves.filter((m) => m.id === id));
-    const m = mine.at(-1), step = MOVE[id].unit === "seconds" ? 5 : id === "knees" || id === "jack" ? 4 : 1;
-    let target = BASE[id][(me.level || 1) - 1], why = "Your starting point";
+    const m = past.flatMap((x) => x.moves.filter((m) => m.id === id)).at(-1), step = stepFor(id), base = MOVE[id].base, low = Math.ceil(base[0] * .6);
+    let target = base[L], why = "Your starting point";
     if (m) {
       if (m.done >= m.target) { target = m.target + step; why = `You finished ${m.target}, so ${step} more`; }
-      else { target = Math.max(Math.ceil(BASE[id][0] * .6), Math.round((m.done + m.target) / 2)); why = target < m.target ? `You did ${m.done} of ${m.target}, so a little less` : "Same again"; }
-      if (back2) { target = Math.max(Math.ceil(BASE[id][0] * .6), Math.round(target * .7)); why = `Lighter after ${gap} days off`; }
+      else { target = Math.max(low, Math.round((m.done + m.target) / 2)); why = target < m.target ? `You did ${m.done} of ${m.target}, so a little less` : "Same again"; }
+      if (back2) { target = Math.max(low, Math.round(target * .7)); why = `Lighter after ${gap} days off`; }
     }
-    target = Math.min(target, BASE[id][2] * 3);
-    return { id, target, sets: (me.level || 1) > 1 ? 3 : 2, why };
+    if (tired) { target = Math.max(low, Math.round(target * .75)); why = "Lighter, because you're tired today"; }
+    if (now.mood === "great" && m && m.done >= m.target) { target += step; why = "You feel great, so a bit extra"; }
+    target = Math.min(target, base[2] * 3);
+    return { id, target, sets: Math.max(1, (L > 0 ? 3 : 2) + (mins >= 20 ? 1 : 0) - (tired ? 1 : 0)), why };
   });
-  const secs = moves.reduce((s, m) => s + m.sets * (m.target * MOVE[m.id].pace + 30), 0);
-  return { day: today, moves, minutes: Math.max(4, Math.round(secs / 60)), restDay: !(me.days || [1, 3, 5]).includes(weekday(today)), comeback: back2, gap, resting: [...rest] };
+  const ends = (from, n, seed) => { const can = from.filter((id) => ok(id) && !picked.includes(id)); return can.length ? Array.from({ length: Math.min(n, can.length) }, (_, i) => can[(seed + i) % can.length]).map((id) => ({ id, target: MOVE[id].base[Math.min(1, L)], sets: 1, why: "" })) : []; };
+  const warm = ends(WARM, mins <= 5 ? 1 : 2, past.length).map((m) => ({ ...m, kind: "warm" })), cool = ends(COOL, mins <= 5 ? 1 : 2, past.length).map((m) => ({ ...m, kind: "cool" }));
+  const of = (l, r) => l.reduce((s, m) => s + m.sets * (m.target * MOVE[m.id].pace + r), 0);
+  return { day: today, moves, warm, cool, all: [...warm, ...moves, ...cool], minutes: Math.max(4, Math.round((of(moves, 30) + of(warm, 12) + of(cool, 12)) / 60)), restDay: !(me.days || [1, 3, 5]).includes(weekday(today)), comeback: back2, gap, resting: [...rest], program: prog ? { ...me.program, name: prog.name, done: mine, of: 12 } : null };
+}
+
+// A one-off session, with sore places swapped out.
+export function session(ids, me, log, today, now = {}) {
+  const rest = resting(me, log, today, now.pains), ok = (id) => !MOVE[id].joints.some((j) => rest.has(j)), out = [];
+  for (const id of ids) { const use = ok(id) ? id : MOVE[id].part === "stretch" ? COOL.find((x) => ok(x) && !ids.includes(x) && !out.includes(x)) : stand_in(id, ok, [...ids, ...out]); if (use && !out.includes(use)) out.push(use); }
+  return out.map((id) => ({ id, target: MOVE[id].base[lvl(me)], sets: 1, why: "" }));
 }
 
 // The next training day after today, planned from everything done so far.
-export function next(me, log, today) {
-  for (let i = 1; i <= 7; i++) { const p = plan(me, log, back(today, -i)); if (!p.restDay) return p; }
-  return plan(me, log, back(today, -1));
+export function next(me, log, today, now = {}) {
+  const later = { pains: now.pains };
+  for (let i = 1; i <= 7; i++) { const p = plan(me, log, back(today, -i), later); if (!p.restDay) return p; }
+  return plan(me, log, back(today, -1), later);
 }
 
 // Days in a row that were kept. Planned rest days don't break it, and today only counts once it is done.
@@ -93,4 +164,26 @@ export function week(me, log, today) {
     const k = back(start, -i), x = log.find((l) => l.day === k && l.moves?.some((m) => m.done > 0));
     return { day: k, reps: x ? x.moves.reduce((s, m) => s + (MOVE[m.id].unit === "reps" ? m.total ?? m.done : 0), 0) : 0, done: !!x, planned: (me.days || [1, 3, 5]).includes(weekday(k)), today: k === today, future: k > today };
   });
+}
+
+// Rough energy use from the time each move takes. Standard activity values, light to hard.
+const EFFORT = { legs: 5, arms: 5, back: 3.5, core: 3.8, cardio: 8, stretch: 2.3 };
+export const burned = (moves, kg = 65) => Math.round(moves.reduce((s, m) => s + ((m.total ?? m.done) * MOVE[m.id].pace / 60) * EFFORT[MOVE[m.id].part] * 3.5 * kg / 200, 0));
+export const spent = (moves) => moves.reduce((s, m) => s + (m.total ?? m.done) * MOVE[m.id].pace, 0) / 60;
+
+const all = (log) => log.flatMap((x) => x.moves || []);
+export const BADGES = [
+  ["first", "Showed up", "Finish one workout", (l) => l.some((x) => x.finished)], ["week", "Whole week", "Keep every planned day for a week", (l, me, t) => streak(me, l, t) >= Math.max(3, (me.days || []).length)],
+  ["hundred", "Hundred club", "100 reps", (l) => totals(l).reps >= 100], ["thousand", "Four digits", "1,000 reps", (l) => totals(l).reps >= 1000],
+  ["minute", "Human table", "Hold a plank for 60 seconds", (l) => (totals(l).best.plank || 0) >= 60], ["real", "The real thing", "One full push-up", (l) => (totals(l).best.pushup || 0) >= 1],
+  ["excuse", "Excuse slayer", "Beat 5 excuses", (l, me, t, ex) => ex.filter((x) => x.won).length >= 5], ["back", "Came back", "Return after 4 days off", (l) => { const d = [...new Set(l.map((x) => x.day))].sort(); return d.some((x, i) => i && between(d[i - 1], x) >= 4); }],
+  ["clean", "Clean set", "A full set with no corrections", (l) => all(l).some((m) => m.form >= 100)], ["tour", "Tried it all", "15 different moves", (l) => Object.keys(totals(l).by).length >= 15],
+];
+export const badges = (me, log, today, ex = []) => BADGES.map(([id, name, how, ok]) => ({ id, name, how, got: !!ok(log, me, today, ex) }));
+
+// Every day of the last n weeks, Monday first, for the calendar.
+export function calendar(log, today, weeks = 5) {
+  const start = back(back(today, (weekday(today) + 6) % 7), 7 * (weeks - 1)), by = {};
+  for (const x of log) for (const m of x.moves || []) by[x.day] = (by[x.day] || 0) + (m.done > 0 ? 1 : 0);
+  return Array.from({ length: weeks * 7 }, (_, i) => { const k = back(start, -i); return { day: k, n: by[k] || 0, future: k > today, today: k === today }; });
 }

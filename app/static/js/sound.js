@@ -6,7 +6,7 @@ const clips = new Map();
 let words = null;
 export const voice = { level: 0, busy: false, muted: false, onlevel: null, trouble: "" };
 
-const head = () => (store.key ? { "X-Sarvam-Key": store.key } : {});
+export const head = () => (store.key ? { "X-Sarvam-Key": store.key } : {});
 export const lines = () => (words ??= fetch("/static/lines.json").then((r) => r.json()).catch(() => { words = null; return {}; }));
 export async function text(key) { const all = await lines(), me = store.me || {}; return all[me.lang || "hi-IN"]?.[me.coach || "arjun"]?.[key] || all["en-IN"]?.arjun?.[key] || ""; }
 

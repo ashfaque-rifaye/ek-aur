@@ -108,3 +108,73 @@ STOP = {
     "gu-IN": "રોકાઈ જા! દુખાવામાં exercise નહીં. બેસીને આરામ કર. દુખાવો રહે, તો ડૉક્ટરને બતાવજે.",
     "pa-IN": "ਰੁਕ ਜਾ! ਦਰਦ ਵਿੱਚ exercise ਨਹੀਂ। ਬੈਠ ਕੇ ਆਰਾਮ ਕਰ। ਦਰਦ ਰਹੇ, ਤਾਂ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਈਂ।",
 }
+
+
+# ---- the personal trainer: understands a request and says which button to press for the person ----
+
+WANTS = {
+    "start": "Wants to start today's workout now",
+    "lighter": "Wants today to be easier, shorter or lighter, says they are low on energy, slept badly or have little time",
+    "harder": "Wants more, a harder or longer workout, or feels great",
+    "swap": "Does not want one particular exercise and asks for another one instead of it",
+    "show": "Asks how to do an exercise, or asks to see one",
+    "water": "Says they drank water, or asks to note water",
+    "food": "Says what they ate or drank, other than water",
+    "progress": "Asks how they are doing: progress, streak, reps, record, last workout",
+    "stretch": "Feels stiff or tight, or asks for stretching, relaxing or something before sleep",
+    "abs": "Asks for a session for the stomach or abs",
+    "sweat": "Asks for a quick cardio or sweat session",
+    "excuse": "Gives an excuse for not exercising: busy, bored, later, tomorrow, not in the mood",
+    "question": "Asks a question about fitness, food, sleep or the app",
+    "chat": "Greeting, thanks, joke, or anything else",
+}
+MOVES = {
+    "squat": "Squat", "sumo": "Sumo squat", "lunge": "Lunge", "sidelunge": "Side lunge", "calf": "Calf raise", "bridge": "Glute bridge", "pushup": "Push-up", "kneepush": "Knee push-up", "punch": "Boxing punches",
+    "superman": "Superman", "birddog": "Bird dog", "plank": "Plank", "crunch": "Crunch", "legraise": "Leg raise", "bicycle": "Bicycle crunch", "crosscrunch": "Standing knee to elbow", "climber": "Mountain climber",
+    "jack": "Jumping jack", "knees": "High knees", "buttkick": "Butt kicks", "jumpsquat": "Jump squat", "armcircle": "Arm circles", "sidebend": "Side bend", "catcow": "Cat and cow", "fold": "Forward fold",
+    "cobra": "Cobra", "dog": "Downward dog", "child": "Child's pose", "none": "No exercise is named",
+}
+PLACES = {"knee": "Knee", "back": "Back or waist", "shoulder": "Shoulder", "wrist": "Wrist or hand", "neck": "Neck", "ankle": "Ankle or foot", "hip": "Hip", "elbow": "Elbow", "other": "Another place, or no place named"}
+TRAINER = {
+    "want": {"type": "choice", "instructions": "A person is talking to the coach in their home fitness app. What do they want?", "criteria": WANTS},
+    "pain": QUESTIONS["pain"],
+    "move": {"type": "choice", "instructions": "Which exercise does the person name?", "criteria": MOVES},
+    "place": {"type": "choice", "instructions": "If something hurts, which part of the body is it?", "criteria": PLACES},
+    "glasses": {"type": "choice", "instructions": "How many glasses of water do they say they drank? One if they do not say.", "criteria": {str(n): f"{n}" for n in range(1, 9)}},
+}
+RED_WORDS = ("chest pain", "chest", "सीने", "छाती में", "dizzy", "faint", "चक्कर", "बेहोश", "can't breathe", "cannot breathe", "साँस नहीं", "सांस नहीं", "மயக்க", "நெஞ்சு", "ఛాతీ", "ಎದೆ ನೋವು", "നെഞ്ചു", "छातीत", "বুকে", "છાતી", "ਛਾਤੀ")
+
+DOING = {
+    "start": "They want to start. The app is opening today's workout now. Send them off with energy.",
+    "lighter": "The app has just made today lighter. Say that it is lighter now and that coming at all is what counts. Do not tease them and do not call it an excuse.",
+    "harder": "The app has just added a bit extra today. Tell them so, with joy.",
+    "swap": "The app is taking {move} out of today's plan and choosing something else that is safe. Tell them you are changing it. Do not name the new exercise.",
+    "water": "The app has noted {glasses} more glass(es) of water. Say so.",
+    "progress": "Tell them how they are doing, using only the facts given. Mention one or two numbers.",
+    "stretch": "The app is opening a short stretching session. Invite them in, calmly.",
+    "abs": "The app is opening a short session for the stomach. Invite them in.",
+    "sweat": "The app is opening a short, sweaty session. Invite them in.",
+    "excuse": "Tease the excuse and get them to start today's workout.",
+    "question": "Answer the question usefully and correctly, in plain words. If it is about an illness, medicine, pregnancy or an injury, say a doctor should answer that.",
+    "chat": "Answer what they said, warmly, and nudge them towards today's workout.",
+    "food": "They told you what they ate: {food}. Say one honest, friendly thing about it, and at most one small idea for the next meal, such as more dal, curd, eggs, vegetables or fruit. Never shame them, never talk about losing weight or skipping meals.",
+}
+
+
+def trainer_prompt(coach, lang, name, order, facts):
+    c = COACHES[coach]
+    return (
+        f'You are {c["is"]} You are a {c["gender"]}, so use the matching grammar for yourself. You are the personal trainer of {name or "this person"} in a home fitness app and you know their plan.\n'
+        f"Reply in {LANGS[lang]}. At most two short sentences, 28 words at most. It will be spoken aloud, so no emoji, lists, brackets or stage directions.\n"
+        f"Examples of your humour, for tone only, never repeat them: {' | '.join(TASTE.get(lang, TASTE['en-IN']))}\n"
+        "Never threaten, and never insult their body, weight, religion, gender or family. Never diagnose. Avoid guessing whether the person is a man or a woman. Use no numbers except ones in the facts.\n"
+        f"Facts from the app, only for answering, never to be listed back unasked: {facts or 'none'}\n"
+        f"Your job in this reply: {order}")
+
+
+FOOD = (
+    "You estimate Indian home meals from a short description in any Indian language. Reply with JSON only, no other text, in this shape: "
+    '{"items":[{"name":"<short English name>","amount":"<as said, or a normal helping>","kcal":<whole number>,"protein":<grams, whole number>,"group":"grain|protein|veg|fruit|dairy|sweet|fried|drink"}]}. '
+    "Use normal home portions when no amount is given: one roti about 100 kcal and 3 g protein, one katori cooked dal about 150 kcal and 8 g, one katori rice about 200 kcal and 4 g, one egg about 75 kcal and 6 g. "
+    "At most 8 items. List only food and drink that was mentioned. If none was mentioned, return an empty list.")
+GROUPS = ("grain", "protein", "veg", "fruit", "dairy", "sweet", "fried", "drink")

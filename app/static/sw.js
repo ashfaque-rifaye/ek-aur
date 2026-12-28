@@ -1,5 +1,5 @@
 // Fresh from the network when there is one, from the last visit when there isn't.
-const NAME = "ek-aur-1";
+const NAME = "ek-aur-2";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== NAME).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

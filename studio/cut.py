@@ -1,6 +1,8 @@
 """Cuts the coaches out of their green background and saves small see-through pictures.
-cut.py <folder of drawings>   names: man-squat-3.png -> static/art/arjun/squat-3.webp"""
-import sys
+cut.py <folder of drawings>   names: man-squat-3.png -> static/art/arjun/squat-3.webp
+cut.py --films <folder of films>   man-squat/001.png ... -> static/film/arjun/squat-0.webp ..., and lists them in films.js"""
+import json, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
@@ -44,6 +46,22 @@ def cut(im):
     return im
 
 
+def film(folder):
+    """Cuts one finished film. A round film ends on the picture it started with, so its last one is dropped."""
+    who, move = folder.name.split("-"); f = sorted(folder.glob("[0-9]*.png")); n = 32 if len(f) == 33 else len(f)
+    to = ART.parent / "film" / WHO[who]; to.mkdir(parents=True, exist_ok=True)
+    if len(f) in (17, 33):
+        for i, p in enumerate(f[:n]):
+            q = to / f"{move}-{i}.webp"
+            if not q.exists() or q.stat().st_mtime < p.stat().st_mtime: cut(Image.open(p)).save(q, quality=80, method=5)
+        return f"{who}-{move}", n
+
+
+if __name__ == "__main__" and sys.argv[1] == "--films":
+    with ProcessPoolExecutor(5) as ex: got = dict(x for x in ex.map(film, [d for d in sorted(Path(sys.argv[2]).iterdir()) if d.is_dir()]) if x)
+    both = {k[4:]: n for k, n in got.items() if k.startswith("man-") and "woman-" + k[4:] in got}
+    (ART.parent / "js/films.js").write_text("// Written by studio/cut.py: how many pictures each filmed movement has.\nexport const FILMS = " + json.dumps(both) + ";\n", encoding="utf8", newline="\n")
+    print("films", len(got), "ready for both coaches", len(both)); sys.exit()
 if __name__ == "__main__":
     n = 0
     for f in sorted(Path(sys.argv[1]).glob("*.png")):

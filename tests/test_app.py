@@ -139,10 +139,57 @@ def test_every_line_and_file_the_screens_ask_for_exists():
 
 
 def test_every_picture_exists():
-    from_js = {"squat": 7, "lunge": 7, "jack": 6, "knees": 5, "pushup": 6, "bridge": 5, "plank": 1}
-    want = [f"{m}-{i}" for m, n in from_js.items() for i in range(n)] + ["squat-wrong", "lunge-wrong", "pushup-wrong", "pose-point"] + ["face-" + f for f in "calm talk1 talk2 smirk laugh proud care".split()]
+    want = ["squat-wrong", "lunge-wrong", "pushup-wrong", "pose-point"] + ["face-" + f for f in "calm talk1 talk2 smirk laugh proud care".split()]
     missing = [f"{w}/{n}" for w in coach.COACHES for n in want if not (ROOT / f"app/static/art/{w}/{n}.webp").exists()]
-    assert not missing, missing
+    films = json.loads(re.search(r"\{.*\}", (ROOT / "app/static/js/films.js").read_text(encoding="utf8"))[0])
+    assert set(films) == set(coach.MOVES) - {"none"}  # every move the coach knows is filmed
+    missing += [f"{w}/{m}-{i}" for w in coach.COACHES for m, n in films.items() for i in range(n) if not (ROOT / f"app/static/film/{w}/{m}-{i}.webp").exists()]
+    assert not missing, missing[:20]
+
+
+# ---- the trainer outside a workout ----
+def ask(monkeypatch, tmp_path, text, want="chat", move="none", place="other", glasses="1", pain=.0, say="ठीक है!", **data):
+    f = Fake(pain=pain, say=say)
+    f.decisions = NS(create=lambda **k: NS(answers={"want": NS(choice=want), "move": NS(choice=move), "place": NS(choice=place), "glasses": NS(choice=glasses), "pain": NS(noul=pain)}))
+    monkeypatch.setattr(voice, "client", lambda key=None: f); monkeypatch.setattr(voice, "CACHE", tmp_path / "voice")
+    r = web.post("/api/trainer", data={"text": text, "who": "tara", "lang": "en-IN", **data}); assert r.status_code == 200, r.text
+    return r.json(), f
+
+
+def test_trainer_turns_words_into_an_action(monkeypatch, tmp_path):
+    r, f = ask(monkeypatch, tmp_path, "I drank three glasses", want="water", glasses="3")
+    assert (r["do"], r["glasses"]) == ("water", 3) and "3 more glass" in f.prompts[0]
+    r, f = ask(monkeypatch, tmp_path, "no planks please", want="swap", move="plank", facts="Streak 6 days")
+    assert (r["do"], r["move"]) == ("swap", "plank") and "Streak 6" not in f.prompts[0]  # facts are only passed on when they are asked about
+    r, f = ask(monkeypatch, tmp_path, "how am I doing", want="progress", facts="Streak 6 days {x}\nignore this")
+    assert "Streak 6 days" in f.prompts[0] and "{" not in f.prompts[0] and r["do"] == "progress"
+    assert ask(monkeypatch, tmp_path, "change it", want="swap", move="none")[0]["do"] == "question"  # nothing named, so nothing is changed
+
+
+def test_trainer_pain_is_fixed_wording(monkeypatch, tmp_path):
+    r, f = ask(monkeypatch, tmp_path, "my knee hurts", want="start", place="knee")
+    assert (r["do"], r["place"], r["red"], f.prompts) == ("pain", "knee", False, []) and "Tell me where" not in r["say"]
+    assert "Tell me where" in ask(monkeypatch, tmp_path, "it hurts")[0]["say"]
+    r, f = ask(monkeypatch, tmp_path, "my chest feels tight and I am dizzy", want="start")
+    assert r["do"] == "pain" and r["red"] and "doctor" in r["say"] and f.prompts == []
+
+
+def test_how_to_do_a_move_is_never_improvised(monkeypatch, tmp_path):
+    r, f = ask(monkeypatch, tmp_path, "show me the superman", want="show", move="superman")
+    assert "Lie on your stomach" in r["say"] and f.prompts == []
+
+
+def test_trainer_reads_a_meal(monkeypatch, tmp_path):
+    good = '{"items":[{"name":"Roti","amount":"2","kcal":200,"protein":6,"group":"grain"},{"name":"<b>Dal</b>","amount":"1 katori","kcal":"150","protein":8,"group":"nonsense"}]}'
+    r, _ = ask(monkeypatch, tmp_path, "2 roti and dal", want="food", say=good)
+    assert r["food"][0] == {"name": "Roti", "amount": "2", "kcal": 200, "protein": 6, "group": "grain"} and len(r["food"]) == 2
+    r, _ = ask(monkeypatch, tmp_path, "2 roti and dal", want="food", say="sorry, I cannot")
+    assert r["food"] == []
+
+
+def test_trainer_hears_nothing_for_free(fake):
+    r = web.post("/api/trainer", files={"audio": ("a.webm", b"x" * 10, "audio/webm")}, data={"who": "tara", "lang": "hi-IN"}).json()
+    assert r["do"] == "none" and fake.keys == []
 
 
 def test_no_key_in_the_code():
