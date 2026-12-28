@@ -35,6 +35,9 @@ CAST["guide"] = dict(
     skin="#C9C9CF", top="#8F8F9A", pants="#5C5C66", stripe="#5C5C66", shoe="#E8E8EC", sole="#E8E8EC", hair="#5C5C66", band="#C9C9CF",
     chest=(.19, .125), belly=(.15, .115), arm=.052, fore=.042, leg=.085, calf=.056, head=(.088, .105, .128), sleeve=True, plain=True)
 
+CAST["man"] = dict(CAST["guide"], skin="#E8B48F", top="#17161A", pants="#1D1C21", stripe="#1D1C21", shoe="#F4F4F6", sole="#FFFFFF", band="#E8B48F", chest=(.2, .125))
+CAST["woman"] = dict(CAST["guide"], skin="#F0C0A0", top="#0E7F80", pants="#17161A", stripe="#17161A", shoe="#F4F4F6", sole="#FFFFFF", band="#F0C0A0", chest=(.165, .115), belly=(.125, .1), arm=.043, fore=.035)
+
 # joints in the rest pose (arms out to the sides)
 HIP, KNEE, ANKLE = .79, .43, .085
 HIPX, SHOX, SHOZ = .1, .205, 1.215
@@ -271,6 +274,8 @@ def make(name):
     prof = [(.70, .10, .10), (.725, .165, .14), (.77, bx * .93, by * .93), (.83, bx * .99, by), (.90, bx, by * 1.02), (.98, bx * .99, by),
             (1.06, (bx + cx) / 2 * 1.0, (by + cy) / 2), (1.13, cx, cy), (1.20, cx * .97, cy * .93), (1.255, cx * .8, cy * .75),
             (1.295, cx * .5, cy * .56), (1.33, .075, .078), (1.40, .07, .072)]
+    if c.get("plain"):  # no seat sticking out behind when the hips fold
+        prof[:4] = [(.765, .05, .04), (.785, .10, .075), (.81, bx * .86, by * .72), (.845, bx * .97, by * .9)]
     rings, zs = [], []
     for i in range(len(prof) - 1):
         for u in np.linspace(0, 1, 5)[:-1]:
@@ -282,7 +287,7 @@ def make(name):
             fwd = -.018 * math.exp(-((v[0] - .93) / .1) ** 2) * (by / .19) ** 3
             rings.append([(v[1] * math.copysign(abs(math.cos(a)) ** .88, math.cos(a)), v[2] * math.copysign(abs(math.sin(a)) ** .94, math.sin(a)) + fwd, v[0]) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)])
 
-    body.loft(rings, SK, torso_weight, split=lambda i, a: PANTS if zs[i] < .815 else SK)
+    body.loft(rings, SK, torso_weight, split=lambda i, a: PANTS if zs[i] < .87 else SK)
 
     def neckline(a):
         """Top edge of the shirt, by direction around the body."""
@@ -367,7 +372,7 @@ def make(name):
 
     # ---- head ----
     hx, hy, hz = c["head"]
-    C = Vector((0, -.012, 1.495 if c.get("plain") else 1.545))
+    C = Vector((0, -.012, 1.452 if c.get("plain") else 1.545))
     H = "head"
 
     def skull(p):  # fuller cheeks, softer chin

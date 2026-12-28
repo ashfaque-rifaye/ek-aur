@@ -5,20 +5,13 @@ draw.py <guide folder> <output folder> [coach ...] [--moves a,b] [--stages 0,3,6
 import argparse, base64, io, sys, time
 from pathlib import Path
 import httpx
+import numpy as np
+from PIL import Image
 
 SERVER = "http://127.0.0.1:8368/sdapi/v1/txt2img"
 HERE = Path(__file__).parent
 WHO = {"man": "the man", "woman": "the woman"}
 STAGES = {"squat": 7, "lunge": 7, "jack": 6, "knees": 5, "pushup": 6, "bridge": 5, "plank": 1}
-SAY = {
-    "squat": "a bodyweight squat, both feet flat on the floor, arms reaching forward",
-    "lunge": "a forward lunge, hands on hips",
-    "jack": "a jumping jack, seen from the front",
-    "knees": "running on the spot with high knees",
-    "pushup": "a push-up on hands and toes, body in one straight line, seen from the side",
-    "bridge": "a glute bridge, lying on the back with knees bent and feet flat on the floor, seen from the side",
-    "plank": "a forearm plank, body in one straight line, seen from the side",
-}
 LOOK = ("Stylised semi-realistic 3D animated feature film render, soft studio light. Natural adult proportions, natural hands with five fingers. "
         "Plain clothing with no logos. Background: one flat, even, pure bright green (#00FF00) chroma key colour everywhere, no floor line, no shadow on the background.")
 
@@ -32,8 +25,65 @@ FACES = {  # all drawn over the first one, so only the expression moves
     "proud": "Only change the face: a wide proud warm smile showing teeth. Everything else stays exactly the same.",
     "care": "Only change the face: a gentle, concerned look, eyebrows drawn together, mouth closed. Everything else stays exactly the same.",
 }
-WRONG = {"squat": "a bodyweight squat done badly, both knees collapsing inwards and touching each other, feet wide apart", "pushup": "a push-up done badly, hips sagging down towards the floor, lower back arched, seen from the side",
-         "lunge": "a forward lunge done badly, upper body tipping far forward over the front leg, seen from the side"}
+WRONG = ["squat", "pushup", "lunge"]
+BODY = {"man": "a lean athletic fair-skinned man with tousled dark brown hair and light stubble, wearing a plain jet-black t-shirt with thin marigold piping, plain jet-black joggers and white trainers",
+        "woman": "a lean athletic fair-skinned woman with a long chestnut ponytail, wearing a plain teal t-shirt with thin marigold piping, plain full-length jet-black leggings and white trainers"}
+
+CLOTH = {"man": "The t-shirt and the joggers are both jet black, exactly the colours of image 1.", "woman": "The t-shirt is deep teal and the leggings are jet black, exactly the colours of image 1."}
+ARMS = {"squat": "Both arms are stretched straight out in front; nothing hangs at the sides.", "lunge": "Both hands rest on the hips.", "jack": "Each shoulder has one arm, exactly as in image 1.",
+        "knees": "Both elbows are bent, like a runner's.", "pushup": "Both hands and the toes are on the floor.", "bridge": "Lying face up; both arms lie flat on the floor beside the body.", "plank": "Both forearms are on the floor."}
+
+
+def outline(p):
+    """Which pixels belong to the figure, on a grey or a green background."""
+    a = np.asarray(Image.open(p).convert("RGB").resize((320, 400))).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    if g[2, 2] > 150:
+        return ~((g > r * 1.25) & (g > b * 1.25) & (g > 90))
+    return abs(a - a[2, 2]).max(-1) > 14
+
+
+def match(a, like, guide):
+    """How closely a drawing follows a picture's outline, less the share of black clothing that came out lighter."""
+    m, n, k = outline(a), outline(like), outline(guide)
+    pa, pg = (np.asarray(Image.open(p).convert("RGB").resize((320, 400))).max(-1) for p in (a, guide))
+    black = k & m & (pg < 46)
+    return (m & n).sum() / (m | n).sum() - (pa[black] > 88).mean()
+
+
+def best(prompt, refs, f, w, h, seed, like, guide, good):
+    """Draws up to three times and keeps the one whose outline is closest to the picture it should follow."""
+    top = -9
+    for k in range(3):
+        t = f.with_suffix(f".try{k}")
+        draw(prompt, refs, t, w, h, seed + k * 7)
+        m = match(t, like, guide)
+        if m > top:
+            top = m; t.replace(f)
+        else:
+            t.unlink()
+        if top >= good:
+            break
+    print(f"  {f.name} matches {top:.2f}", flush=True)
+
+
+def pose(who, name, guides, out, seed):
+    """Two passes: the first colours in the guide figure so the pose is exact, the second gives it the film look."""
+    f = out / f"{who}-{name}.png"
+    if f.exists():
+        return
+    move = name.split("-")[0]
+    w, h = (832, 544) if move in ("pushup", "bridge", "plank") else (640, 800)
+    head, guide, flat = HERE / "coaches" / f"{who}-head.png", guides / f"{who}-{name}.png", out / "flat" / f"{who}-{name}.png"
+    flat.parent.mkdir(exist_ok=True)
+    arms = "" if "wrong" in name else ARMS[move]
+    if not flat.exists():
+        best(f"Image 1 is a photo of a mannequin; colour it in as {BODY[who]}. Only the surface changes: skin, hair, face, cloth. Same outline, same small head at the same height, same bent knees. {arms} "
+             f"Bare wrists. Face and hair from image 2. Background becomes flat pure green #00FF00.", [guide, head], flat, w, h, seed, guide, guide, .85)
+    tmp = out / "flat" / f"{who}-{name}-film.png"
+    best(f"Edit image 1. Re-render the same picture as a detailed 3D animated feature film character like image 2: soft studio light, real fabric folds, soft skin shading, natural white trainers. {CLOTH[who]} "
+         f"Same pose, same outline, same size and position, same face and hair as image 2. {arms} Bare wrists. Background stays flat pure green #00FF00.", [flat, head], tmp, w, h, seed, flat, guide, .85)
+    tmp.replace(f)
 
 
 def faces(who, out, seed):
@@ -47,15 +97,6 @@ def faces(who, out, seed):
     f = out / f"{who}-pose-point.png"
     if not f.exists():
         draw(f"A knee-up picture of {WHO[who]} from image 1, pointing straight at the viewer with one hand, the other hand on the hip, playful confident smile. Keep the face, hair and clothes of image 1. {DRESS[who]} {LOOK}", [HERE / "coaches" / f"{who}.png"], f, 640, 800, seed)
-
-
-def wrong(who, guides, out, seed):
-    for move, say in WRONG.items():
-        f = out / f"{who}-{move}-wrong.png"
-        if not f.exists():
-            w, h = (832, 544) if move == "pushup" else (640, 800)
-            draw(f"Redraw {WHO[who]} from image 1 in exactly the pose, camera angle, size and position of the grey mannequin in image 2: {say}. Copy the mannequin's arms, legs, feet and back precisely. Keep the face, hair, body and clothes of image 1. {LOOK}",
-                 [out / f"{who}-{move}-0.png", guides / f"{move}-wrong.png"], f, w, h, seed)
 
 
 def b64(p):
@@ -76,26 +117,15 @@ def draw(prompt, refs, out, w, h, seed):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("guides", type=Path); a.add_argument("out", type=Path); a.add_argument("who", nargs="*", default=["man", "woman"])
-    a.add_argument("--moves", default=",".join(STAGES)); a.add_argument("--stages"); a.add_argument("--seed", type=int, default=21); a.add_argument("--faces", action="store_true"); a.add_argument("--wrong", action="store_true")
+    a.add_argument("--moves", default=",".join(STAGES)); a.add_argument("--seed", type=int, default=21); a.add_argument("--faces", action="store_true"); a.add_argument("--wrong", action="store_true")
     o = a.parse_args()
     o.out.mkdir(parents=True, exist_ok=True)
-    if o.faces or o.wrong:
-        for who in o.who: faces(who, o.out, o.seed) if o.faces else wrong(who, o.guides, o.out, o.seed)
-        return
-    for move in o.moves.split(","):
-        for who in o.who:
-            n = STAGES[move]
-            w, h = (832, 544) if move in ("pushup", "bridge", "plank") else (640, 800)
-            first = o.out / f"{who}-{move}-0.png"
-            for i in [int(x) for x in o.stages.split(",")] if o.stages else range(n):
-                f = o.out / f"{who}-{move}-{i}.png"
-                if f.exists():
-                    continue
-                # stage 0 comes from the approved design; the rest follow stage 0, so size, light and clothes stay put
-                src = HERE / "coaches" / f"{who}.png" if i == 0 else first
-                draw(f"Redraw {WHO[who]} from image 1 in exactly the pose, camera angle, size and position of the grey mannequin in image 2: {SAY[move]}. "
-                     f"Copy the mannequin's arms, legs, feet and head direction precisely. Keep the face, hair, body and clothes of image 1. {LOOK}",
-                     [src, o.guides / f"{move}-{i}.png"], f, w, h, o.seed)
+    for who in o.who:
+        if o.faces:
+            faces(who, o.out, o.seed)
+        else:
+            for name in [f"{m}-wrong" for m in WRONG] if o.wrong else [f"{m}-{i}" for m in o.moves.split(",") for i in range(STAGES[m])]:
+                pose(who, name, o.guides, o.out, o.seed)
 
 
 if __name__ == "__main__":

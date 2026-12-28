@@ -6,8 +6,8 @@ import { say, wake, voice, hush, lines } from "./sound.js";
 
 const GROUND = ["#0C0A10", "#FFB21A", "#FF6FA3", "#12A594", "#F2382C", "#0C0A10"], LIGHT = ["#FFF6E3", "#0C0A10", "#0C0A10", "#0C0A10", "#FFF6E3", "#FFF6E3"];
 const EXCUSES = [
-  ["arjun", "marigold", "कल से पक्का।", "From tomorrow, promise.", "अर्जुन की डायरी में कल नाम का कोई दिन नहीं है। नीचे बैठो!", "There is no day called tomorrow in my diary. Down you go!"],
-  ["tara", "pink", "बस एक episode बाक़ी है।", "Just one episode left.", "हीरो बच जाएगा। अब तुम तीन और करके ख़ुद को बचाओ।", "The hero survives. Now do three more and save yourself."],
+  ["arjun", "marigold", "कल से पक्का।", "From tomorrow, promise.", "मेरी डायरी में कल नाम का कोई दिन नहीं है। चलो, नीचे!", "There is no day called tomorrow in my diary. Down you go!"],
+  ["tara", "pink", "बस एक episode बाक़ी है।", "Just one episode left.", "हीरो बच जाएगा। तुम बस तीन और करो।", "The hero survives. You just do three more."],
   ["tara", "teal", "घुटने में दर्द है।", "My knee hurts.", "रुको, बस! दर्द में कोई exercise नहीं। आराम से बैठ जाओ। दर्द बना रहे, तो डॉक्टर को दिखाना।", "Stop right there. No exercise through pain. Sit down and rest."],
 ];
 

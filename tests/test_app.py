@@ -101,6 +101,20 @@ def test_own_key_is_used_and_never_written_down(fake, tmp_path):
     assert not any(k.encode() in p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())
 
 
+def test_one_visitor_cannot_use_up_the_credits(fake, monkeypatch):
+    monkeypatch.setattr(server, "HOURLY", {"say": 3, "talk": 2}); server.seen.clear()
+    codes = [web.post("/api/talk", data={"text": "थक गया"}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert web.post("/api/talk", data={"text": "थक गया"}, headers={"X-Sarvam-Key": "visitor_key_1234567890"}).status_code == 200
+    server.seen.clear()
+
+
+def test_the_front_page_clips_are_recorded():
+    js = (ROOT / "app/static/js/home.js").read_text(encoding="utf8")
+    for who, hindi in re.findall(r'\["(arjun|tara)", "\w+", "[^"]+", "[^"]+", "([^"]+)"', js):
+        assert (voice.BAKED / voice.file_for(hindi, who, "hi-IN")).exists(), hindi
+
+
 def test_no_key_says_so(monkeypatch, tmp_path):
     monkeypatch.setattr(voice, "key_from_env", lambda: ""); monkeypatch.setattr(voice, "CACHE", tmp_path)
     assert web.post("/api/say", json={"text": "कुछ बिल्कुल नया"}).status_code == 503

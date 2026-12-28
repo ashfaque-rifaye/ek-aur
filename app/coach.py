@@ -88,7 +88,7 @@ def prompt(coach, lang, name, move, done, target, order, past, chatting=False):
     who = f"The person's name is {name}." if name else "You do not know their name."
     return (
         f'You are {c["is"]} You are a {c["gender"]}, so use the matching grammar for yourself. You coach a beginner at home by voice. {who} {now}{old}\n'
-        f'Reply in {LANGS[lang]}. {"At most two short sentences, 25 words at most" if chatting else "One short sentence, two at most, 16 words at most"}. It will be spoken aloud, so no emoji, lists, brackets or stage directions.\n'
+        f'Reply in {LANGS[lang]}. {"At most two short sentences, 25 words at most" if chatting else "One short sentence of 6 to 12 words, because they are out of breath"}. It will be spoken aloud, so no emoji, lists, brackets or stage directions.\n'
         f"Examples of your humour, for tone only, never repeat them: {' | '.join(TASTE.get(lang, TASTE['en-IN']))}\n"
         "Pick up one thing they actually said and turn it around in a short, punchy, natural line a friend would say. Plain words, one idea, no comparisons with a list of things. "
         "Never threaten, and never insult their body, weight, religion, gender or family. Never mention doctors, medicine or diets unless they ask about health; then say you are only a coach and a doctor can help. "

@@ -1,7 +1,9 @@
 import re
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -40,6 +42,24 @@ def guard(fn, *a, **k):
         raise HTTPException(code if code in (401, 402, 403, 429) else 502, {401: "Sarvam did not accept the key.", 403: "Sarvam did not accept the key.", 402: "The Sarvam credits have run out.", 429: "Too many requests. Wait a moment."}.get(code, "Sarvam could not answer just now."))
 
 
+seen = defaultdict(deque)
+HOURLY = {"say": 400, "talk": 90}  # plenty for a workout, too little to drain the credits
+
+
+def fair(request, what, key):
+    """Limits each visitor while they use the site's own key. People with their own key are not limited."""
+    if key:
+        return
+    now, q = time.time(), seen[(what, request.client.host if request.client else "")]
+    while q and q[0] < now - 3600:
+        q.popleft()
+    if len(q) >= HOURLY[what]:
+        raise HTTPException(429, "That is a lot for one hour. Take a break, or add your own Sarvam key in Settings.")
+    q.append(now)
+    if len(seen) > 5000:
+        seen.clear()
+
+
 class Say(BaseModel):
     text: str = Field(min_length=1, max_length=320)
     who: str = "arjun"
@@ -52,16 +72,19 @@ def check(who, lang):
 
 
 @app.post("/api/say")
-def say(b: Say, x_sarvam_key: str | None = Header(None)):
+def say(b: Say, request: Request, x_sarvam_key: str | None = Header(None)):
     check(b.who, b.lang)
+    if not (voice.BAKED / voice.file_for(b.text, b.who, b.lang)).exists():
+        fair(request, "say", x_sarvam_key)
     return Response(guard(voice.speak, b.text, b.who, b.lang, own_key(x_sarvam_key)), media_type="audio/mpeg")
 
 
 @app.post("/api/talk")
-def talk(audio: UploadFile | None = File(None), text: str = Form("", max_length=400), who: str = Form("arjun"), lang: str = Form("hi-IN"), name: str = Form("", max_length=30), move: str = Form("", max_length=30),
+def talk(request: Request, audio: UploadFile | None = File(None), text: str = Form("", max_length=400), who: str = Form("arjun"), lang: str = Form("hi-IN"), name: str = Form("", max_length=30), move: str = Form("", max_length=30),
          done: int = Form(0, ge=0, le=500), target: int = Form(0, ge=0, le=500), excuses: int = Form(0, ge=0, le=50), past: str = Form("", max_length=600), x_sarvam_key: str | None = Header(None)):
     check(who, lang)
     k = own_key(x_sarvam_key)
+    fair(request, "talk", k)
     if audio is not None:
         raw = audio.file.read(3_000_001)
         if len(raw) > 3_000_000:
@@ -76,8 +99,9 @@ def talk(audio: UploadFile | None = File(None), text: str = Form("", max_length=
 
 
 @app.post("/api/listen")
-def listen(audio: UploadFile = File(...), lang: str = Form("hi-IN"), x_sarvam_key: str | None = Header(None)):
+def listen(request: Request, audio: UploadFile = File(...), lang: str = Form("hi-IN"), x_sarvam_key: str | None = Header(None)):
     check("arjun", lang)
+    fair(request, "talk", x_sarvam_key)
     raw = audio.file.read(3_000_000)
     return {"heard": guard(voice.listen, raw, audio.content_type or "audio/webm", lang, own_key(x_sarvam_key)) if len(raw) > 800 else ""}
 

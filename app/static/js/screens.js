@@ -1,6 +1,6 @@
 import { $, $$, esc, fig, hues, who, ground, COACH, LANGS, MIC, toast, plural } from "./ui.js";
 import { store } from "./store.js";
-import { MOVE, plan, streak, totals, week, lastDays, day } from "./plan.js";
+import { MOVE, plan, streak, totals, week, lastDays, day, next } from "./plan.js";
 import { LAYERS, LYING, FRAMES } from "./figure.js";
 import { say, line, wake, hush, voice, record, talk, closeMic, text } from "./sound.js";
 
@@ -19,17 +19,17 @@ export const STEPS = {
 const WRONG = { squat: ["Knees caving in", "Push them out, over your toes."], pushup: ["Hips sagging", "Squeeze your stomach and seat."], lunge: ["Leaning forward", "Keep your chest over your hips."] };
 
 export function today(view) {
-  const me = store.me, now = day(), p = plan(me, store.log, now), g = ground(), n = streak(me, store.log, now), done = store.log.some((x) => x.day === now), wd = DAYS[new Date().getDay()];
+  const me = store.me, now = day(), here = store.log.filter((x) => x.day === now), done = here.length > 0, hurt = here.some((x) => x.pain?.length), whole = here.some((x) => x.finished), p = done ? next(me, store.log, now) : plan(me, store.log, now), g = ground(), n = streak(me, store.log, now), wd = DAYS[new Date().getDay()];
   document.body.className = g;
-  const key = done ? "win" : p.comeback ? "comeback" : p.restDay && store.log.length ? "rest" : "hello";
-  view.innerHTML = `<section class="page today ${g}"><div class="top"><div><h1 class="big stack">${done ? "Done." : p.restDay ? "Rest." : wd + "."}</h1><p class="bubble right" id="bubble"></p></div><canvas class="fig" aria-hidden="true"></canvas></div>
-    <div><h2 class="mid">${done ? "Next time" : `${esc(me.name || "You")}, ${p.minutes} minutes`}</h2><ul class="planlist" style="margin-top:14px">${p.moves.map((m) => `<li><canvas data-m="${m.id}" aria-hidden="true"></canvas><b>${MOVE[m.id].name}</b><small>${esc(m.why)}</small><span class="n"><i>${m.sets} ×</i>${m.target}<i style="margin:0 0 0 .1em">${unit(m.id)}</i></span></li>`).join("")}</ul></div>
-    <div><a class="btn wide" href="#/go" id="start">${done ? "Go again" : p.restDay ? "Train anyway" : "Start"}</a></div>
+  const key = done ? (whole && !hurt ? "win" : "short") : p.comeback ? "comeback" : p.restDay && store.log.length ? "rest" : "hello";
+  view.innerHTML = `<section class="page today ${g}"><div class="top"><div><h1 class="big stack">${hurt ? "Rest now." : done ? "Done." : p.restDay ? "Rest." : wd + "."}</h1><p class="bubble right" id="bubble"></p></div><canvas class="fig" aria-hidden="true"></canvas></div>
+    <div><h2 class="mid">${done ? `Next: ${DAYS[new Date(p.day + "T12:00").getDay()]}` : `${esc(me.name || "You")}, ${p.minutes} minutes`}</h2><ul class="planlist" style="margin-top:14px">${p.moves.map((m) => `<li><canvas data-m="${m.id}" aria-hidden="true"></canvas><b>${MOVE[m.id].name}</b><small>${esc(m.why)}</small><span class="n"><i>${m.sets} ×</i>${m.target}<i style="margin:0 0 0 .1em">${unit(m.id)}</i></span></li>`).join("")}</ul></div>
+    ${hurt ? "" : `<div><a class="btn wide" href="#/go" id="start">${done ? "Go again" : p.restDay ? "Train anyway" : "Start"}</a></div>`}
     <div class="rest"><h2 class="mid" style="margin-bottom:16px">${n ? `${plural(n, "day")} in a row` : "Your week"}</h2><ul class="week">${week(me, store.log, now).map((d, i) => `<li class="${d.done ? "done" : ""} ${d.planned ? "planned" : ""} ${d.today ? "now" : ""}"><span></span>${"MTWTFSS"[i]}<i class="sr">${d.done ? "done" : d.planned ? "planned" : "rest day"}</i></li>`).join("")}</ul></div></section>`;
-  const f = fig($(".fig", view), { colours: hues(g), layers: Math.min(6, 2 + n) }); f.mood = done ? "proud" : "calm"; f.still(done ? "face-proud" : "face-calm"); voice.onlevel = (l) => f.talk(l);
+  const f = fig($(".fig", view), { colours: hues(g), layers: Math.min(6, 2 + n) }); f.mood = hurt ? "care" : done ? "proud" : "calm"; f.still("face-" + f.mood); voice.onlevel = (l) => f.talk(l);
   const small = $$("[data-m]", view).map((c) => { const s = fig(c, { layers: 2, colours: hues(g), spread: 0.05, anchor: "middle" }); s.at(c.dataset.m, 1); return s; });
   text(key).then((t) => { const b = $("#bubble", view); if (b) b.textContent = t; });
-  $("#start", view).onclick = () => wake();
+  const go = $("#start", view); if (go) go.onclick = () => wake();
   $(".top", view).onclick = () => { wake(); line(key, { now: true }); };
   return tidyUp([f, ...small]);
 }

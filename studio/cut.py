@@ -19,7 +19,7 @@ def cut(im):
     solid = alpha > .02
     back = np.median(a[:8].reshape(-1, 3), axis=0)
     out = np.where(solid[..., None], (a - (1 - alpha[..., None]) * back) / np.maximum(alpha[..., None], .05), 0)  # take the green out of soft edges
-    out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2]) * 1.02 + .015)
+    out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 2] * 1.06, (out[..., 0] + out[..., 2]) * .54) + .01)  # no green light on skin
     mask = Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.6))
     im = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
     im.putalpha(mask)

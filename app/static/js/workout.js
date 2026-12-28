@@ -34,6 +34,7 @@ export function workout(view, go, only) {
   const speak = async (key, o) => { show(await text(key)); return line(key, o); };
   const number = (n, small = "") => {
     num.innerHTML = n === "" ? "" : `${n}${small ? `<small>${small}</small>` : ""}`;
+    num.classList.toggle("long", String(n).length > 1 || !!small);
     const k = Math.min(10, typeof n === "number" ? n : 0);
     num.style.textShadow = Array.from({ length: k }, (_, i) => `${-(i + 1) * 0.022}em ${-(i + 1) * 0.022}em 0 ${LAYERS[i % LAYERS.length]}`).join(",") || "none";
     if (n !== "") num.setAttribute("aria-label", `${n}${small}`);

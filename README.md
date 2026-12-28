@@ -47,7 +47,7 @@ Tests: `python -m pytest tests` and `node --test tests/*.test.mjs`. They cost no
 
 ## How the pictures were made
 
-Every exercise is a movement written in Blender (`studio/moves.py`), so the form is deliberate. A plain grey figure is rendered at each stage, and FLUX.2 klein 4B, running on a laptop, draws the coach in that exact pose (`studio/draw.py`). `studio/cut.py` cuts them out. The same movements, seen from many camera angles, test the rep counter.
+Every exercise is a movement written in Blender (`studio/moves.py`), so the form is deliberate. A plain faceless figure is rendered at each stage. FLUX.2 klein 4B, running on a laptop, turns it into the coach in two passes: the first keeps the pose, the second gives it the film look. Each drawing is measured against the guide's outline and redrawn if it drifts (`studio/draw.py`). `studio/cut.py` cuts them out. The same movements, seen from many camera angles, test the rep counter.
 
 ## Limits
 

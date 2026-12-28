@@ -29,7 +29,7 @@ export function plan(me, log, today) {
   const past = log.filter((x) => x.day < today).sort((a, b) => (a.day < b.day ? -1 : 1));
   const last = past.at(-1), gap = last ? between(last.day, today) : 0;
   // a joint that hurt in the last 3 days is left alone, and so is anything the person told us about
-  const rest = new Set([...(me.sore || []), ...past.filter((x) => between(x.day, today) <= 3).flatMap((x) => x.pain || [])]);
+  const rest = new Set([...(me.sore || []), ...log.filter((x) => x.day <= today && between(x.day, today) <= 3).flatMap((x) => x.pain || [])]);
   const ok = (id) => !MOVE[id].joints.some((j) => rest.has(j));
   const list = DAYS[me.goal] || DAYS.move;
   const picked = [];
@@ -52,6 +52,12 @@ export function plan(me, log, today) {
   });
   const secs = moves.reduce((s, m) => s + m.sets * (m.target * MOVE[m.id].pace + 30), 0);
   return { day: today, moves, minutes: Math.max(4, Math.round(secs / 60)), restDay: !(me.days || [1, 3, 5]).includes(weekday(today)), comeback: back2, gap, resting: [...rest] };
+}
+
+// The next training day after today, planned from everything done so far.
+export function next(me, log, today) {
+  for (let i = 1; i <= 7; i++) { const p = plan(me, log, back(today, -i)); if (!p.restDay) return p; }
+  return plan(me, log, back(today, -1));
 }
 
 // Days in a row that were kept. Planned rest days don't break it, and today only counts once it is done.

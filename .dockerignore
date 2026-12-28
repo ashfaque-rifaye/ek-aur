@@ -1,0 +1,6 @@
+.env
+.venv
+.cache
+.git
+studio
+tests

@@ -35,7 +35,7 @@ HIPS_ON = {"hand.L": (.285, -.06, .93), "hand.R": (-.285, -.06, .93), "elbow.L":
 
 def squat_pose(d, good=True):
     """d: 0 standing, 1 thighs level with the floor."""
-    up = stand(.17, .32, **{"hand.L": (.17, -.36, 1.14), "hand.R": (-.17, -.36, 1.14), "elbow.L": (.6, .3, -1), "elbow.R": (-.6, .3, -1)})
+    up = stand(.17, .32, **{"hand.L": (.16, -.5, 1.13), "hand.R": (-.16, -.5, 1.13), "elbow.L": (.6, .3, -1), "elbow.R": (-.6, .3, -1)})
     if good:  # hips back, heels down, chest up
         dn = stand(.17, .32, **{"hips": (0, .25, .455), "pelvis": (.62, 0, 0), "spine": (-.1, 0, 0), "chest": (-.1, 0, 0), "head": (-.3, 0, 0),
                                 "hand.L": (.15, -.52, .98), "hand.R": (-.15, -.52, .98), "knee.L": (.42, -1, 0), "knee.R": (-.42, -1, 0), "elbow.L": (.6, .3, -1), "elbow.R": (-.6, .3, -1)})

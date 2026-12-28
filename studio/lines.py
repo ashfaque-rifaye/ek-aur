@@ -46,6 +46,10 @@ for k, (en, hi) in {
     LINES["how_" + k] = (en, hi)
 
 
+# the taps on the front page
+HOME = [("मेरी डायरी में कल नाम का कोई दिन नहीं है। चलो, नीचे!", "arjun", "hi-IN"), ("हीरो बच जाएगा। तुम बस तीन और करो।", "tara", "hi-IN"), (coach.STOP["hi-IN"], "tara", "hi-IN")]
+
+
 def line(key, lang, who):
     en, hi = LINES[key]
     en = en.replace("{coach}", coach.COACHES[who]["name"])
@@ -81,7 +85,7 @@ def main():
     save(); print("lines", sum(len(v) for x in old.values() for v in x.values()), flush=True)
     if "--bake" in sys.argv:
         voice.BAKED.mkdir(exist_ok=True)
-        jobs = [(t, w, l) for l in ("hi-IN", "en-IN") for w in coach.COACHES for t in [*old[l][w].values(), *map(str, range(1, 31))]]
+        jobs = [(t, w, l) for l in ("hi-IN", "en-IN") for w in coach.COACHES for t in [*old[l][w].values(), *map(str, range(1, 31)), coach.STOP[l]]] + HOME
         jobs = [j for j in jobs if not (voice.BAKED / voice.file_for(*j)).exists()]
         def bake(j): (voice.BAKED / voice.file_for(*j)).write_bytes(patient(voice.speak, *j))
         with ThreadPoolExecutor(3) as ex: list(ex.map(bake, jobs))
