@@ -68,6 +68,8 @@ Nobody was filmed. Every exercise is a movement written in Blender ([`studio/mov
 
 The same movements, seen from many camera angles, test the rep counter: 64 made-up recordings of 28 moves.
 
+When a head moves fast, a small video model smears the face. So lunges and side bends are filmed at half speed, one way only, and played back both ways. Where a face still smeared, [`studio/faces.py`](studio/faces.py) carries the sharp face over from the nearest clean picture of the same film.
+
 ## Limits
 
 - Rep counting and corrections are tested on simulated body points and drawn people, not yet on many real people. Good light and a full view of your body matter.

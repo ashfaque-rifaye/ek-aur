@@ -57,8 +57,21 @@ ON_BACK = {"bridge", "crunch", "legraise", "bicycle"}
 HANDS_UP = {"crunch", "bicycle"}  # "back" is the bridge picture with the arms painted out; with them in, the coach grew a third arm
 
 
+SWAY = ("lunge", "sidelunge", "sidebend", "crosscrunch")
+
+
+def unfold(folder):
+    """Turns a film from far left to far right into a full round: the way back is the same pictures in reverse."""
+    f = [p.read_bytes() for p in sorted(folder.glob("[0-9]*.png"))]
+    for i in range(33):
+        t = (i % 32) / 32; t = .46 - t if t < .23 else 1.46 - t if t > .73 else t
+        (folder / f"{i + 1:03}.png").write_bytes(f[min(32, max(0, round((t - .23) * 64)))])
+
+
 def reference(art, who, w, h, move=""):
     """One picture of the coach at the same scale and shape: standing for tall films, stretched out for wide ones, face up when the move is."""
+    own = Path(art) / f"{who}-{move}-ref.png"  # a clean picture of this very move, made from an earlier take
+    if own.exists(): return Image.open(own).convert("RGB").resize((w, h), Image.LANCZOS)
     im = Image.open(Path(art) / f"{who}-{'back' if move in HANDS_UP else 'bridge' if move in ON_BACK else 'pushup' if w > h else 'squat'}-0.png").convert("RGB"); k = min(w / im.width, h / im.height)
     o = Image.new("RGB", (w, h), im.getpixel((20, 20))); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); o.paste(im, ((w - im.width) // 2, (h - im.height) // 2)); return o
 
@@ -74,6 +87,7 @@ if __name__ == "__main__":  # shoot.py <guides> <out> <coach pictures> [who-move
         time.sleep(1); w, h = Image.open(g[0]).size
         try:
             took = shoot(Path(out) / name, words(who, move), reference(art, who, w, h, move), g, seed=int(seed or 7)); f = sorted((Path(out) / name).glob("*.png"))
+            if move in SWAY: unfold(Path(out) / name)
             if n == 17 and len(f) == 33:
                 for i, p in enumerate(f): p.unlink() if i % 2 else p.replace(p.with_name(f"{i // 2 + 1:03}.png"))
             print(name, took, "s", flush=True)

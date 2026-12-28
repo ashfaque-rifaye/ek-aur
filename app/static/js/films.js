@@ -1,2 +1,2 @@
 // Written by studio/cut.py: how many pictures each filmed movement has.
-export const FILMS = {"bridge": 17, "jack": 32, "lunge": 32, "pushup": 17, "squat": 17, "sumo": 17};
+export const FILMS = {"armcircle": 32, "bicycle": 32, "birddog": 32, "bridge": 17, "buttkick": 32, "calf": 17, "catcow": 17, "child": 17, "climber": 32, "cobra": 17, "crosscrunch": 32, "crunch": 17, "dog": 17, "fold": 17, "jack": 32, "jumpsquat": 32, "kneepush": 17, "knees": 32, "legraise": 17, "lunge": 32, "plank": 17, "punch": 32, "pushup": 17, "sidebend": 32, "sidelunge": 32, "squat": 17, "sumo": 17, "superman": 17};

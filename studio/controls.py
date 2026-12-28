@@ -9,6 +9,8 @@ import cast, more
 out, who, kind, *only = sys.argv[sys.argv.index("--") + 1:]
 ALL = {**more.STAGED, **more.LOOPED}
 FAR = ("fold", "child", "dog")  # big movements get twice the pictures, or faces smear; shoot.py keeps every second one
+SWAY = ("lunge", "sidelunge", "sidebend", "crosscrunch")  # these go back the way they came: film only from the far left to the far right, at half speed. shoot.py unfolds it into a full round
+when = lambda name, i, n: .23 + .5 * i / 32 if name in SWAY else i / (n - 1)
 names = [n for n in ALL if not only or n in only]
 
 
@@ -28,7 +30,7 @@ if kind == "joints":
         fn, yaw, w, h, size, cx, cz = ALL[name]
         n = 33 if name in more.LOOPED or name in FAR else 17
         k = max(w, h) / size
-        J[name] = {"w": w, "h": h, "frames": [{j: [round(w / 2 + (v[0] - cx) * k, 1), round(h / 2 - (v[2] - cz) * k, 1), round(v[1], 3)] for j, v in joints(fn(i / (n - 1)), yaw).items()} for i in range(n)]}
+        J[name] = {"w": w, "h": h, "frames": [{j: [round(w / 2 + (v[0] - cx) * k, 1), round(h / 2 - (v[2] - cz) * k, 1), round(v[1], 3)] for j, v in joints(fn(when(name, i, n)), yaw).items()} for i in range(n)]}
     json.dump(J, open(out, "w"), separators=(",", ":"))
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -71,5 +73,5 @@ else:
         n = 33 if name in more.LOOPED or name in FAR else 17
         arm.rotation_euler.z = math.radians(yaw); cam.data.ortho_scale = size; cam.location = (cx, -10, cz); sc.render.resolution_x, sc.render.resolution_y = w, h
         for i in range(n):
-            M = cast.solve(fn(i / (n - 1))); cast.key(arm, M, 1); dress(Matrix.Rotation(math.radians(yaw), 4, "Z") @ M["head"], name in ("bridge", "crunch", "legraise", "bicycle"))
+            M = cast.solve(fn(when(name, i, n))); cast.key(arm, M, 1); dress(Matrix.Rotation(math.radians(yaw), 4, "Z") @ M["head"], name in ("bridge", "crunch", "legraise", "bicycle"))
             sc.render.filepath = os.path.join(out, f"{who}-{name}", f"{i:03}.png"); bpy.ops.render.render(write_still=True)
