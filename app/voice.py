@@ -14,7 +14,7 @@ from sarvamai import SarvamAI
 from . import coach
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / ".cache" / "voice"
+CACHE = (Path("/tmp") if os.environ.get("VERCEL") else ROOT / ".cache") / "voice"  # Vercel only lets the app write to /tmp
 BAKED = Path(__file__).parent / "static" / "voice"
 TTS, STT, JUDGE, CHAT = "bulbul:v4-flash", "saaras:v4", "sarvam-prism", "sarvam-105b-conversations"
 

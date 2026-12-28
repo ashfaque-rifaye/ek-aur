@@ -1,3 +1,4 @@
+import os
 import re
 import time
 from collections import defaultdict, deque
@@ -46,11 +47,17 @@ seen = defaultdict(deque)
 HOURLY = {"say": 400, "talk": 90}  # plenty for a workout, too little to drain the credits
 
 
+def visitor(request):
+    if os.environ.get("VERCEL"):  # Vercel sets this header itself, so a visitor cannot fake it
+        return request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return request.client.host if request.client else ""
+
+
 def fair(request, what, key):
     """Limits each visitor while they use the site's own key. People with their own key are not limited."""
     if key:
         return
-    now, q = time.time(), seen[(what, request.client.host if request.client else "")]
+    now, q = time.time(), seen[(what, visitor(request))]
     while q and q[0] < now - 3600:
         q.popleft()
     if len(q) >= HOURLY[what]:

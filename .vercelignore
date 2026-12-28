@@ -1,0 +1,9 @@
+.env
+.env.*
+.venv
+.cache
+.git
+studio
+tests
+public
+app/static/js/_fakecam.js

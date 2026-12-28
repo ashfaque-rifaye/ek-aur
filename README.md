@@ -2,6 +2,8 @@
 
 *"One more!"* A home workout coach that counts your reps through the camera, hears your excuses in ten Indian languages, and talks you into one more.
 
+**Try it: https://ek-aur-sage.vercel.app** (best on a phone). To look around without signing up for anything, open [the version with made-up data](https://ek-aur-sage.vercel.app/?sample=1#/today).
+
 Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 
 ## What it does
@@ -42,6 +44,8 @@ copy .env.example .env                           # then put your Sarvam key in .
 ```
 
 Open http://127.0.0.1:8766. Phones need an `https` address before the browser allows the camera.
+
+To put it online, `vercel.json` serves the pages directly and sends `/api/*` to Python on Vercel; set `SARVAM_API_KEY` there. The `Dockerfile` runs the same app anywhere else.
 
 Tests: `python -m pytest tests` and `node --test tests/*.test.mjs`. They cost nothing: Sarvam is replaced by a stand-in.
 
