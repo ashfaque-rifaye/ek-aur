@@ -16,8 +16,24 @@ def cut(im):
     edge = np.concatenate([spill[:6].ravel(), spill[:, :6].ravel(), spill[:, -6:].ravel()])
     key = max(.2, float(np.median(edge)))  # how green this background really is
     alpha = np.clip(1 - (spill - key * .22) / (key * .5), 0, 1)
-    pure = spill / np.maximum(g, .05)  # a shadow on the backdrop is darker but still pure green
-    alpha = np.where(g > .12, np.minimum(alpha, np.clip(1 - (pure - .45) / .25, 0, 1)), alpha)
+    # a floor shadow is darker but still pure green: clear it, only in the strip at the figure's feet so clothes are never touched
+    rows = np.where((alpha > .9).sum(1) > 3)[0]
+    floor = np.zeros_like(g, bool)
+    floor[int(rows[-1] - (rows[-1] - rows[0]) * .09):] = True
+    pure = spill / np.maximum(g, .05)
+    alpha = np.where(floor & (g > .24), np.minimum(alpha, np.clip(1 - (pure - .5) / .25, 0, 1)), alpha)
+    # keep only what is attached to the figure
+    see = Image.fromarray(((alpha > .06) * 255).astype(np.uint8)).resize((im.width // 4, im.height // 4), Image.BOX).point(lambda v: 255 if v > 60 else 0)
+    core = np.asarray(Image.fromarray(((alpha > .97) * 255).astype(np.uint8)).resize(see.size, Image.BOX).filter(ImageFilter.MinFilter(9))) > 250
+    grow, room = core, np.asarray(see) > 0
+    while True:
+        more = (np.asarray(Image.fromarray((grow * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0) & room
+        if more.sum() == grow.sum():
+            break
+        grow = more
+    if core.any():
+        keep = Image.fromarray((grow * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).resize(im.size)
+        alpha = alpha * (np.asarray(keep) > 100)
     solid = alpha > .02
     back = np.median(a[:8].reshape(-1, 3), axis=0)
     out = np.where(solid[..., None], (a - (1 - alpha[..., None]) * back) / np.maximum(alpha[..., None], .05), 0)  # take the green out of soft edges
