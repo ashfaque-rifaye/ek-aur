@@ -6,6 +6,17 @@
 
 Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 
+## Test it in two minutes
+
+No sign-up. These links open with made-up data, so you can skip the setup. Chrome on an Android phone or a laptop works best.
+
+1. **Do a squat.** Open [Squat](https://ek-aur-sage.vercel.app/?sample=1#/moves/squat), tap **Try five**, then **Use the camera**. Stand two big steps back so your whole body shows. Go down halfway once: it should not count, and the coach tells you.
+2. **Make an excuse.** Leave **Hear my excuses as I go** ticked. Halfway through, say "kal se pakka" or "I'm tired". The coach answers out loud.
+3. **Ask your trainer.** Open [Coach](https://ek-aur-sage.vercel.app/?sample=1#/talk) and say or type "I ate two rotis and dal", then "make today lighter".
+4. **See the advice.** Open [You](https://ek-aur-sage.vercel.app/?sample=1#/you) for the dashboard, and [Kids mode](https://ek-aur-sage.vercel.app/?sample=1#/kids) to meet Mini.
+
+No camera? Tap **Go without it** and follow the coach's pace.
+
 ## What it does
 
 **A coach who shows you.** 36 moves, no equipment: legs, arms, back, abs, breath, yoga, Pilates and stretches. Arjun and Tara are filmed doing every one of them, at normal speed or slow.
