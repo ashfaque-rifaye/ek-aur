@@ -60,7 +60,7 @@ export class Figure {
   show(name) {
     if (name === this.name && this.held) return;
     const im = art(this.who, name);
-    const put = () => { if (this.want !== name) return; this.trail.unshift(this.name); this.trail.length = Math.min(this.trail.length, 8); this.name = name; this.held = im; this.draw(); };
+    const put = () => { if (this.want !== name) return; if (this.held) this.trail.unshift(this.name); this.trail.length = Math.min(this.trail.length, 8); this.name = name; this.held = im; this.draw(); };
     this.want = name;
     if (ready(im)) put(); else im.addEventListener("load", put, { once: true });
   }
@@ -82,7 +82,7 @@ export class Figure {
   #tick = (now) => {
     if (!this.canvas.isConnected) { this.stop(); return; }
     if (this.play) {
-      const { move, seconds, once } = this.play, gone = (now - this.play.from) / 1000, n = count(move);
+      const { move, seconds, once } = this.play, gone = Math.max(0, now - this.play.from) / 1000, n = count(move);
       if (calm) this.best(move);
       else if (HELD.has(move)) { // goes into the position, breathes there, and starts again
         const t = once ? gone : gone % 7; this.at(move, 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, t / 1.5))); this.breath = t > 1.5 ? Math.sin((t - 1.5) * 1.7) * 0.006 : 0; this.draw();
