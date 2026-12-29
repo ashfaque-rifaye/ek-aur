@@ -7,7 +7,8 @@ from PIL import Image
 
 URL = "http://127.0.0.1:8369/sdcpp/v1/"
 SID, CAUS = "Wan2_1_self_forcing_sid_v2_1_3B_lora_rank_32_fp16.safetensors", "Wan21_CausVid_bidirect2_T2V_1_3B_lora_rank32.safetensors"
-LOOK = {"woman": "a beautiful lean athletic fair-skinned woman with a long chestnut brown ponytail and big brown eyes, wearing a teal t-shirt with thin orange piping, black leggings and white trainers",
+LOOK = {"mini": "a cheerful eight year old Indian girl with a big round head, big brown eyes, big friendly smile and black hair in two short pigtails with red hair ties, wearing a sunny yellow t-shirt with a red star on it, blue joggers and red trainers",
+        "woman": "a beautiful lean athletic fair-skinned woman with a long chestnut brown ponytail and big brown eyes, wearing a teal t-shirt with thin orange piping, black leggings and white trainers",
         "man": "a handsome lean athletic fair-skinned man with short swept dark brown hair and light stubble, wearing a fitted black t-shirt with thin orange piping, black joggers and white trainers"}
 
 
@@ -45,15 +46,20 @@ DOES = {  # what the coach is doing, in words the model can use
     "punch": "%s throws boxing punches with both fists, in a boxing stance.", "crosscrunch": "%s does standing cross crunches, hands behind the head, bringing knee to opposite elbow.", "armcircle": "%s makes big arm circles with straight arms, facing the camera.",
     "sidebend": "%s does standing side bends facing the camera, one arm reaching overhead.", "birddog": "%s does the bird dog exercise on hands and knees, stretching one arm forward and the opposite leg back, side view.",
     "climber": "%s does mountain climbers in a push-up position, driving one knee to the chest, side view.", "bicycle": "%s does bicycle crunches, lying on the back with both hands behind the head and elbows out, no arms on the floor, pedalling the legs, side view."}
-SHORT = {"squat", "sumo", "calf", "fold", "pushup", "kneepush", "bridge", "crunch", "legraise", "superman", "cobra", "catcow", "dog", "child", "plank"}  # filmed from start to far end; the rest go once round
+DOES |= {"warrior": "%s holds the warrior two yoga pose facing the camera, feet very wide, one knee bent, both arms stretched out level to the sides.", "tree": "%s holds the tree yoga pose facing the camera, balancing on one leg with the other foot on the inner thigh, palms together overhead.",
+    "chair": "%s holds the chair yoga pose, knees bent, both straight arms raised up beside the ears.", "triangle": "%s holds the triangle yoga pose facing the camera, legs wide and straight, bending to the side with one hand on the shin and the other arm straight up.",
+    "hundred": "%s does the pilates hundred, lying on the back with head, shoulders and straight legs lifted, straight arms alongside the body, side view.", "rollup": "%s does a pilates roll-up on the floor, rolling up from lying flat to sitting and reaching for the toes, side view.",
+    "swim": "%s does the pilates swimming exercise, lying face down, lifting one arm and the opposite leg, side view.", "teaser": "%s does the pilates teaser, balancing on the seat in a V shape with straight legs lifted and arms reaching forward, side view.",
+    "star": "%s does star jumps, crouching down and jumping up with arms and legs spread wide.", "frog": "%s does frog jumps, squatting low with both hands on the floor, then hopping up high."}
+SHORT = {"warrior", "tree", "chair", "triangle", "hundred", "rollup", "teaser", "squat", "sumo", "calf", "fold", "pushup", "kneepush", "bridge", "crunch", "legraise", "superman", "cobra", "catcow", "dog", "child", "plank"}  # filmed from start to far end; the rest go once round
 
 
 def words(who, move):
-    he = "She" if who == "woman" else "He"
+    he = "He" if who == "man" else "She"
     return f"3D animated feature film render of {LOOK[who]}. {DOES[move] % he} Full body, soft studio light, detailed skin, hair and fabric, plain solid bright green background."
 
 
-ON_BACK = {"bridge", "crunch", "legraise", "bicycle"}
+ON_BACK = {"hundred", "rollup", "teaser", "bridge", "crunch", "legraise", "bicycle"}
 HANDS_UP = {"crunch", "bicycle"}  # "back" is the bridge picture with the arms painted out; with them in, the coach grew a third arm
 
 

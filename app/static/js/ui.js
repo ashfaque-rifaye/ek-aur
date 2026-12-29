@@ -8,7 +8,7 @@ export const LANGS = { "hi-IN": ["हिन्दी", "Hindi"], "en-IN": ["Engl
 export const who = () => store.me?.coach || "arjun";
 export const other = () => (who() === "arjun" ? "tara" : "arjun");
 export const ground = () => COACH[who()].ground;
-const HUES = { marigold: ["#F2382C", "#12A594", "#FFF6E3", "#2B7BE4", "#FF6FA3", "#8E5BD6"], pink: ["#FFB21A", "#F2382C", "#FFF6E3", "#2B7BE4", "#12A594", "#8E5BD6"], teal: ["#FFB21A", "#F2382C", "#FFF6E3", "#FF6FA3", "#2B7BE4", "#8E5BD6"] };
+const HUES = { sky: ["#FFB21A", "#F2382C", "#FFF6E3", "#FF6FA3", "#12A594", "#8E5BD6"], marigold: ["#F2382C", "#12A594", "#FFF6E3", "#2B7BE4", "#FF6FA3", "#8E5BD6"], pink: ["#FFB21A", "#F2382C", "#FFF6E3", "#2B7BE4", "#12A594", "#8E5BD6"], teal: ["#FFB21A", "#F2382C", "#FFF6E3", "#FF6FA3", "#2B7BE4", "#8E5BD6"] };
 export const hues = (g) => HUES[g] || undefined;
 export const fig = (canvas, o = {}) => new Figure(canvas, { who: who(), ...o });
 export function toast(t) { $(".toast")?.remove(); const d = Object.assign(document.createElement("div"), { className: "toast", textContent: t }); d.setAttribute("role", "status"); document.body.append(d); setTimeout(() => d.remove(), 5200); }

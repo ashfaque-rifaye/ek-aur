@@ -43,6 +43,10 @@ const wide = (g) => Math.abs(g.shoL.x - g.shoR.x) / g.torso; // large when the p
 const heels = (g) => (seen(g, "toeL", "toeR", "heeL", "heeR") ? Math.min(g.toeL.y - g.heeL.y, g.toeR.y - g.heeR.y) / g.torso : 0);
 const up = (g, a, b) => (g[b].y - g[a].y) / g.torso; // how far a is above b, in body lengths
 
+const leg = (g, s) => angle(g["hip" + s], g["kne" + s], g["ank" + s]);
+const broad = (g) => Math.abs(g.ankL.x - g.ankR.x) / g.torso; // how far apart the feet are
+const level = (g) => Math.abs(up(g, "wriL", "shoL")) < 0.42 && Math.abs(up(g, "wriR", "shoR")) < 0.42 && Math.abs(g.wriL.x - g.wriR.x) > g.torso * 1.5;
+
 /* Each move: needs (points that must be visible), depth(g) from 0 start to 1 far end, tip(g, depth) one thing to fix. */
 export const MOVES = {
   squat: {
@@ -50,7 +54,7 @@ export const MOVES = {
     depth: (g) => (sit(g, "L") + sit(g, "R")) / 2,
     tip: (g, d) => {
       const knees = Math.abs(g.kneL.x - g.kneR.x), feet = Math.abs(g.ankL.x - g.ankR.x);
-      if (d > 0.6 && wide(g) > 0.33 && feet > g.torso * 0.3 && knees < feet * 0.88) return "knees"; // measured: good squats stay above .98, caved ones sit at .77 to .88
+      if (d > 0.6 && wide(g) > 0.5 && feet > g.torso * 0.3 && knees < feet * 0.88) return "knees"; // measured: good squats stay above .98, caved ones sit at .77 to .88
       if (d > 0.6 && heels(g) > 0.28) return "heels"; // flat feet measure .04 to .18, raised heels .35 and up
       if (d > 0.6 && g.tilt > 58) return "chest";
       return null;
@@ -157,7 +161,45 @@ export const MOVES = {
     depth: (g) => span((g.nose.y - g.sho.y) / g.torso, -0.12, 0.42),
     tip: () => null,
   },
+  rollup: {
+    smooth: 110, quick: 700, lying: true, any: true, needs: ["sho", "hip", "kne"],
+    depth: (g) => span(up(g, "sho", "hip"), 0.2, 0.6) * (Math.abs(g.kne.y - g.hip.y) < g.torso * 0.6 ? 1 : 0), // legs stay down, shoulders come up
+    tip: () => null,
+  },
+  swim: {
+    smooth: 70, quick: 120, lying: true, needs: ["shoL", "shoR", "wriL", "wriR", "hip"], each: ["L", "R"],
+    depth: (g, s) => span((g["wri" + (s === "L" ? "R" : "L")].y - g["wri" + s].y) / g.torso, 0.03, 0.22),
+    tip: () => null,
+  },
+  star: { quick: 260, lying: false, needs: ["hip", "kne", "ank", "sho"], depth: (g) => clamp((sit(g, "L") + sit(g, "R")) / 1.4), tip: () => null }, // easier to please: this one is for children
+  frog: { quick: 260, lying: false, needs: ["hip", "kne", "ank", "sho"], depth: (g) => clamp((sit(g, "L") + sit(g, "R")) / 1.4), tip: () => null }, // easier to please: this one is for children
   // Held positions: the clock only runs while the shape is right.
+  warrior: {
+    lying: false, hold: true, needs: ["shoL", "shoR", "wriL", "wriR", "hipL", "hipR", "kneL", "kneR", "ankL", "ankR"],
+    ok: (g) => broad(g) > 1.3 && level(g) && Math.min(leg(g, "L"), leg(g, "R")) < 148 && Math.max(leg(g, "L"), leg(g, "R")) > 146,
+    tip: (g) => (broad(g) < 1.3 ? null : !level(g) ? "arms" : Math.min(leg(g, "L"), leg(g, "R")) > 150 ? "low" : null),
+  },
+  tree: { lying: false, hold: true, needs: ["hipL", "hipR", "kneL", "kneR", "ankL", "ankR"], ok: (g) => Math.abs(g.ankL.y - g.ankR.y) > g.torso * 0.35 && Math.max(leg(g, "L"), leg(g, "R")) > 155, tip: () => null },
+  chair: {
+    lying: false, hold: true, needs: ["sho", "wri", "hip", "kne", "ank"],
+    ok: (g) => (sit(g, "L") + sit(g, "R")) / 2 > 0.4 && up(g, "wri", "sho") > 0.25,
+    tip: (g) => { const d = (sit(g, "L") + sit(g, "R")) / 2, high = up(g, "wri", "sho") > 0.25; return high && d > 0.12 && d < 0.4 ? "low" : !high && d > 0.4 ? "arms" : null; },
+  },
+  triangle: {
+    lying: false, hold: true, any: true, needs: ["shoL", "shoR", "wriL", "wriR", "hipL", "hipR", "ankL", "ankR"],
+    ok: (g) => broad(g) > 0.7 && g.tilt > 38 && Math.max(up(g, "wriL", "shoL"), up(g, "wriR", "shoR")) > 0.4 && Math.max(leg(g, "L"), leg(g, "R")) > 150,
+    tip: (g) => (broad(g) > 1.1 && g.tilt > 38 && Math.min(leg(g, "L"), leg(g, "R")) < 135 ? "legs" : null),
+  },
+  hundred: {
+    lying: true, any: true, hold: true, needs: ["sho", "hip", "kne", "ank"],
+    ok: (g) => up(g, "ank", "hip") > 0.3 && up(g, "sho", "hip") < 0.75 && angle(g.sho, g.hip, g.ank) < 168 && angle(g.sho, g.hip, g.ank) > 88,
+    tip: () => null,
+  },
+  teaser: {
+    lying: true, any: true, hold: true, needs: ["sho", "hip", "kne", "ank"],
+    ok: (g) => up(g, "ank", "hip") > 0.3 && up(g, "sho", "hip") > 0.4 && angle(g.sho, g.hip, g.ank) < 125,
+    tip: (g) => (up(g, "ank", "hip") > 0.3 && up(g, "sho", "hip") > 0.4 && leg(g, g.near) < 128 ? "legs" : null),
+  },
   cobra: { lying: true, any: true, hold: true, needs: ["sho", "hip", "kne"], ok: (g) => up(g, "sho", "hip") > 0.32 && Math.abs(g.kne.y - g.hip.y) < g.torso * 0.4, tip: () => null },
   child: { lying: true, any: true, hold: true, needs: ["sho", "hip", "kne"], ok: (g) => up(g, "sho", "hip") < 0.3 && angle(g.sho, g.hip, g.kne) < 85, tip: () => null },
   dog: { lying: true, any: true, hold: true, needs: ["sho", "hip", "ank"], ok: (g) => up(g, "hip", "sho") > 0.3 && angle(g.sho, g.hip, g.ank) < 125, tip: (g) => (angle(g.hip, g.kne, g.ank) < 135 ? "legs" : null) },
@@ -215,8 +257,8 @@ export class Counter {
     if (!m.any && m.lying !== g.tilt > (m.lying ? 38 : 66)) { out.wrongWay = true; return out; }
     if (m.hold) {
       const good = m.ok(g);
-      this.steady = good ? (this.steady || 0) + dt : 0;
-      if (this.steady > 350) { const before = Math.floor(this.held / 1000); this.held += dt; this.count = Math.floor(this.held / 1000); out.counted = this.count > before; }
+      this.steady = good ? Math.min(700, (this.steady || 0) + dt) : Math.max(0, (this.steady || 0) - dt * 3); // one bad reading doesn't restart the clock
+      if (good && this.steady > 350) { const before = Math.floor(this.held / 1000); this.held += dt; this.count = Math.floor(this.held / 1000); out.counted = this.count > before; }
       out.depth = this.depth = good ? 1 : 0;
       out.tip = this.#steadyTip(m.tip(g), dt);
       return out;
@@ -264,6 +306,6 @@ export function framing(points, lying) {
 
 // Which joints to light up for each correction, so the person sees what to move and not only hears it.
 export const SHOW = {
-  knees: { at: ["kneL", "kneR"], way: "out" }, chest: { at: ["shoL", "shoR"], way: "up" }, "hips-low": { at: ["hipL", "hipR"], way: "up" }, "hips-high": { at: ["hipL", "hipR"], way: "down" },
+  arms: { at: ["wriL", "wriR"], way: "up" }, knees: { at: ["kneL", "kneR"], way: "out" }, chest: { at: ["shoL", "shoR"], way: "up" }, "hips-low": { at: ["hipL", "hipR"], way: "up" }, "hips-high": { at: ["hipL", "hipR"], way: "down" },
   feet: { at: ["ankL", "ankR"], way: "out" }, low: { at: ["hipL", "hipR"], way: "down" }, legs: { at: ["kneL", "kneR"], way: "up" }, guard: { at: ["wriL", "wriR"], way: "up" }, heels: { at: ["ankL", "ankR"], way: "down" },
 };

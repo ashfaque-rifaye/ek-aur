@@ -27,6 +27,9 @@ LINES = {
     "chest": ("Chest up. Look ahead.", "छाती ऊपर। सामने देखो।"),
     "hips-low": ("Hips up. Make one straight line.", "कमर ऊपर। शरीर एक सीधी लाइन में।"),
     "hips-high": ("Bring your hips down a little.", "कमर थोड़ी नीचे लाओ।"),
+    "heart_high": ("Your heart is racing. Slow down and breathe.", "दिल बहुत तेज़ धड़क रहा है। धीरे करो, साँस लो।"),
+    "heart_easy": ("Your heart says there is more in you. Faster!", "दिल कह रहा है, अभी और दम है। थोड़ा तेज़!"),
+    "heart_wait": ("Your heart is still fast. Rest a little longer.", "दिल अभी भी तेज़ है। थोड़ा और आराम कर लो।"),
     "feet": ("Jump your feet wider.", "पैर और चौड़े खोलो।"),
     "lost": ("Where did you go? Come back into the picture.", "कहाँ गए? कैमरे के सामने आओ।"),
     "quiet": ("Still there? Even one slow one counts.", "वहीं हो ना? धीरे से एक भी चलेगा।"),
@@ -87,8 +90,35 @@ for k, (en, hi) in {
     "cobra": ("Lie on your stomach, hands beside your chest. Lift your chest gently and look ahead.", "पेट के बल लेटो, हाथ छाती के पास। धीरे से छाती उठाओ और सामने देखो।"),
     "dog": ("From your hands and knees, lift your hips high and press your heels towards the floor.", "हाथों और घुटनों से, कमर को ऊपर उठाओ और एड़ियाँ ज़मीन की तरफ़ दबाओ।"),
     "child": ("Sit back on your heels, stretch your arms forward, and rest your forehead on the floor.", "एड़ियों पर बैठो, हाथ आगे फैलाओ, और माथा ज़मीन पर टिका दो।"),
+    "warrior": ("Step your feet very wide. Bend the front knee, stretch your arms out like wings, and look past your front hand.", "पैर बहुत चौड़े। आगे वाला घुटना मोड़ो, दोनों हाथ पंखों की तरह फैलाओ, और आगे वाले हाथ के पार देखो।"),
+    "tree": ("Stand on one leg. Put the other foot on your inner leg, join your palms overhead, and look at one spot.", "एक पैर पर खड़े हो। दूसरा पंजा अंदर की तरफ़ टिकाओ, हथेलियाँ सिर के ऊपर जोड़ो, और एक ही जगह देखते रहो।"),
+    "chair": ("Sit back as if a chair is waiting. Stay there, and reach your arms up beside your ears.", "जैसे पीछे कुर्सी रखी है, वैसे बैठो। वहीं रुको, और हाथ कानों के पास ऊपर उठाओ।"),
+    "triangle": ("Feet wide, legs straight. Reach to the side, bring one hand to your shin, and send the other one up to the ceiling.", "पैर चौड़े और सीधे। बगल में झुको, एक हाथ पिंडली पर, और दूसरा सीधा छत की तरफ़।"),
+    "hundred": ("Lie on your back. Lift your head, shoulders and both legs, and pump your long arms in tiny beats.", "पीठ के बल लेटो। सिर, कंधे और दोनों पैर उठाओ, और सीधे हाथों से छोटी छोटी थपकी देते रहो।"),
+    "rollup": ("Lie flat, arms over your head. Peel your back off the floor slowly, reach for your toes, and roll back down.", "सीधे लेटो, हाथ सिर के ऊपर। धीरे धीरे पीठ ज़मीन से उठाओ, पंजों तक पहुँचो, और उतने ही आराम से वापस।"),
+    "swim": ("On your stomach, arms and legs lifted. Raise one arm with the opposite leg, and keep switching, as if you're swimming.", "पेट के बल, हाथ और पैर उठे हुए। एक हाथ और उल्टा पैर ऊपर, फिर बदलो, जैसे पानी में तैर रहे हो।"),
+    "teaser": ("Lie flat. Lift your legs and your back together into a V, and reach for your feet.", "सीधे लेटो। पैर और पीठ एक साथ उठाकर अंग्रेज़ी का वी बनाओ, और हाथ पंजों की तरफ़।"),
+    "star": ("Crouch down small, then jump up wide like a star. Land softly.", "छोटे होकर नीचे बैठो, फिर तारे की तरह फैलकर ऊपर कूदो। आराम से उतरो।"),
+    "frog": ("Squat low with your hands on the floor, hop up high, and land softly.", "नीचे बैठो, हाथ ज़मीन पर, ऊपर उछलो, और आराम से उतरो।"),
 }.items():
     LINES["how_" + k] = (en, hi)
+LINES |= {
+    "arms": ("Lift your arms up.", "हाथ ऊपर उठाओ।"),
+    # Kids mode: short, warm, and never a correction
+    "kid_hello": ("Hello, little champion! Today we play animals. If anything hurts, stop and tell a grown-up.", "हैलो, छोटे चैंपियन! आज हम जानवर बनेंगे। कुछ भी दुखे, तो रुक जाना और बड़ों को बताना।"),
+    "kid_yay": ("Wow! You got a star!", "अरे वाह! एक तारा तुम्हारा!"),
+    "kid_win": ("You were amazing! Count your stars, and drink some water.", "कमाल कर दिया! अपने तारे गिनो, और थोड़ा पानी पियो।"),
+    "kid_frog": ("Be a frog! Hands on the floor, and hop!", "मेंढक बनो! हाथ ज़मीन पर, और उछलो!"),
+    "kid_star": ("Be a star! Get small, then jump up big and wide!", "तारा बनो! पहले छोटे हो जाओ, फिर बड़े होकर ऊपर कूदो!"),
+    "kid_armcircle": ("Be a butterfly! Big, slow wings.", "तितली बनो! बड़े बड़े पंख, धीरे धीरे।"),
+    "kid_tree": ("Be a flamingo! Stand on one leg and don't wobble.", "सारस बनो! एक पैर पर खड़े हो जाओ, हिलना मत।"),
+    "kid_knees": ("Be a horse! Lift your knees up high, and gallop!", "घोड़ा बनो! घुटने ऊपर ऊपर, टगडग टगडग!"),
+    "kid_catcow": ("Be a cat! Make your back round, then look up at the sky.", "बिल्ली बनो! पीठ गोल करो, फिर ऊपर आसमान देखो।"),
+    "kid_cobra": ("Be a snake! Lie on your tummy and lift your head. Hisss!", "साँप बनो! पेट के बल लेटो, और सिर उठाओ। फुस्स!"),
+    "kid_dog": ("Be a puppy, stretching after a nap! Hands and feet down, bottom up.", "पपी बनो, जो अभी सोकर उठा है! हाथ पैर ज़मीन पर, कमर ऊपर।"),
+    "kid_child": ("Be a turtle! Fold up small and hide in your shell.", "कछुआ बनो! छोटे होकर अपने खोल में छिप जाओ।"),
+    "kid_superman": ("Be a superhero! Lie on your tummy, arms in front, and fly!", "सुपरहीरो बनो! पेट के बल लेटो, हाथ आगे, और उड़ो!"),
+}
 
 
 # the taps on the front page

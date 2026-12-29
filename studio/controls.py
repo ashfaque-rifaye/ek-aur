@@ -52,8 +52,11 @@ else:
         return ob
 
     # hair and a nose, so the model knows which way the head looks and leaves room for a ponytail
-    HEAD = [(ball((.016, .02, .022)), (0, .115, .112)), (ball((.094, .112, .108)), (0, .175, -.022))]
+    HEAD = [] if who == "mini" else [(ball((.016, .02, .022)), (0, .115, .112)), (ball((.094, .112, .108)), (0, .175, -.022))]
     HEAD += [(ball((.074, .03, .085)), (0, .264, .02))] if who == "man" else []
+    if who == "mini":  # a big round child's head, two bunches of hair, a small nose
+        HEAD = [(ball((.02, .022, .03)), (0, .1, .165)), (ball((.165, .165, .16)), (0, .155, 0)), (ball((.178, .165, .165)), (0, .19, -.022))]
+        HEAD += [(ball((.055, .085, .055)), (k * .205, .15, -.03)) for k in (1, -1)] + [(ball((.045, .06, .045)), (k * .215, .045, -.03)) for k in (1, -1)]
     TAIL = [ball((r, r * 1.5, r)) for r in (.03, .042, .046, .046, .042, .034, .022)] if who == "woman" else []
 
     def dress(M, on_back):
@@ -70,8 +73,11 @@ else:
     sc.render.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 4; sc.view_settings.view_transform = "Raw"
     for name in names:
         fn, yaw, w, h, size, cx, cz = ALL[name]
+        if who == "mini":
+            size, cz = size * 1.14, cz + .1
+            a, b = {"child": (.22, .9), "dog": (0, .88), "cobra": (.22, 1), "catcow": (0, .9)}.get(name, (0, 1)); fn = lambda t, f=fn, a=a, b=b: f(a + (b - a) * t)
         n = 33 if name in more.LOOPED or name in FAR else 17
         arm.rotation_euler.z = math.radians(yaw); cam.data.ortho_scale = size; cam.location = (cx, -10, cz); sc.render.resolution_x, sc.render.resolution_y = w, h
         for i in range(n):
-            M = cast.solve(fn(when(name, i, n))); cast.key(arm, M, 1); dress(Matrix.Rotation(math.radians(yaw), 4, "Z") @ M["head"], name in ("bridge", "crunch", "legraise", "bicycle"))
+            M = cast.solve(fn(when(name, i, n))); cast.key(arm, M, 1); dress(Matrix.Rotation(math.radians(yaw), 4, "Z") @ M["head"], name in ("bridge", "crunch", "legraise", "bicycle", "hundred", "rollup", "teaser"))
             sc.render.filepath = os.path.join(out, f"{who}-{name}", f"{i:03}.png"); bpy.ops.render.render(write_still=True)

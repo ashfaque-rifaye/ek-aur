@@ -8,7 +8,11 @@ Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 
 ## What it does
 
-**A coach who shows you.** 28 moves, no equipment: legs, arms, back, abs, breath and stretches. Arjun and Tara are filmed doing every one of them, at normal speed or slow.
+**A coach who shows you.** 36 moves, no equipment: legs, arms, back, abs, breath, yoga, Pilates and stretches. Arjun and Tara are filmed doing every one of them, at normal speed or slow.
+
+**A way in for everyone.** Seven styles: strength, cardio, boxing, yoga, Pilates, stretching, and a gentle one with no floor work and no jumping. Each has three levels, from a first day to properly hard.
+
+**Kids mode.** Mini, a cartoon child, hops like a frog and stands like a flamingo; children copy and collect stars. No corrections, no calories, no weight, and the microphone stays off.
 
 **A coach who watches you.** Your camera counts the reps. When your knees cave in, your heels lift, your hips sag or your chest drops, that part lights up on the screen, the coach says it aloud and shows the right position. Fix it and you hear about that too. Struggle through a set and you are offered a gentler version of the move.
 
@@ -17,6 +21,12 @@ Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 **A coach who takes pain seriously.** Say it hurts and everything stops. That part is rested for three days, the plan changes around it, and the coach asks again before anything comes back. Chest pain, fainting or trouble breathing gets one answer: stop, and get medical help.
 
 **A personal trainer for the rest of the day.** Tap the coach on any page and just talk, in ten languages: "make today lighter", "swap the plank", "I drank two glasses of water", "I ate two rotis and dal", "how am I doing?", "my knee hurts". The app does it, says so, and lets you undo it.
+
+**A dashboard that has opinions.** The You page turns every workout into findings and one next step: which move keeps slipping, which part you have ignored for two weeks, your favourite excuse and a way round it, how this week compares, and how close the next level is. Ten solid workouts open it. Plain rules, in [`insights.js`](app/static/js/insights.js), so every sentence traces back to a number.
+
+**Your heart, live.** Pair a chest strap, or a watch that broadcasts its heart rate, over Bluetooth. The number sits on the workout screen, the coach slows you down when it stays too high, and a rest waits until it settles.
+
+**Your other apps.** Open an export from Strava, Apple Health or Garmin Connect, or any .tcx or .gpx file, and your runs, walks, steps and resting heart rate join the dashboard. Any Ek Aur! workout can be saved as a .tcx file to upload there. No accounts are linked: the files are read in the browser.
 
 **And the things a fitness app needs:**
 
@@ -44,7 +54,7 @@ Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 
 - The camera picture is read on your device by MediaPipe and never leaves it.
 - Your voice is sent to Sarvam only to be understood and answered.
-- When you ask how you are doing, the few numbers needed for the answer go with the question. Nothing else does.
+- When you talk to the coach outside a workout, a few Ek Aur! numbers go with the question so the answer can use them. Heart rate and anything from other apps never do.
 - Your plan, log, food, weight and diary live in your browser. You can download or delete them.
 
 ## Run it
@@ -66,15 +76,18 @@ Tests: `python -m pytest tests` and `node --test tests/*.test.mjs`. They cost no
 
 Nobody was filmed. Every exercise is a movement written in Blender ([`studio/moves.py`](studio/moves.py), [`studio/more.py`](studio/more.py)), so the form is deliberate. A plain figure performs it as a depth film ([`studio/controls.py`](studio/controls.py)). Wan 2.1 VACE 1.3B, an open video model running on an 8 GB laptop, turns that into the coach moving, using one picture of them for the look ([`studio/shoot.py`](studio/shoot.py)). [`studio/cut.py`](studio/cut.py) cuts out every frame, so the film can follow *your* depth while you train. The coaches' faces were drawn with FLUX.2 klein 4B.
 
-The same movements, seen from many camera angles, test the rep counter: 64 made-up recordings of 28 moves.
+The same movements, seen from many camera angles, test the rep counter: 84 made-up recordings of 38 moves.
 
 When a head moves fast, a small video model smears the face. So lunges and side bends are filmed at half speed, one way only, and played back both ways. Where a face still smeared, [`studio/faces.py`](studio/faces.py) carries the sharp face over from the nearest clean picture of the same film.
 
 ## Limits
 
-- Rep counting and corrections are tested on simulated body points and drawn people, not yet on many real people. Good light and a full view of your body matter.
+- Rep counting and corrections are tested on simulated body points and about 15 stock clips of real people, not yet on many people at home. Good light and a full view of your body matter.
+- Live heart rate was tested with a stand-in for a strap, not yet with a real one. It needs Chrome or Edge on Android, Windows or Mac; iPhones do not allow Bluetooth in browsers. Zones use a common age estimate and can be ten beats out.
+- Importing was tested on sample files written to match each app's format, not on a real person's export.
+- Google Fit, Health Connect and Strava are not linked live. Google Fit closes at the end of 2026, Health Connect has no web access, and Strava does not allow its API data to be used with AI.
 - Food and energy numbers are rough guesses from a spoken description.
-- It is a coach for healthy beginners, not medical advice.
+- It is a coach for healthy people, not medical advice. Kids mode needs a grown-up nearby.
 
 ## Credits
 

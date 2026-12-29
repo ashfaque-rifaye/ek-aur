@@ -1,11 +1,12 @@
 // Draws a coach on a canvas. Every rep leaves a coloured layer behind them: the picture is the count.
 export const LAYERS = ["#F2382C", "#12A594", "#FF6FA3", "#2B7BE4", "#FFB21A", "#8E5BD6"];
-import { FILMS } from "./films.js";
-export const LYING = new Set(["pushup", "kneepush", "bridge", "plank", "superman", "birddog", "crunch", "legraise", "bicycle", "climber", "catcow", "cobra", "dog", "child"]);
+import { FILMS as BOTH, KID_FILMS } from "./films.js";
+const FILMS = { ...KID_FILMS, ...BOTH };
+export const LYING = new Set(["pushup", "kneepush", "bridge", "plank", "superman", "birddog", "crunch", "legraise", "bicycle", "climber", "catcow", "cobra", "dog", "child", "hundred", "teaser", "rollup", "swim"]);
 // ROUND moves are filmed once round: left, then right. The others are filmed from the start to the far end and played there and back.
-const ROUND = new Set(["lunge", "sidelunge", "jack", "knees", "buttkick", "jumpsquat", "punch", "crosscrunch", "armcircle", "sidebend", "birddog", "climber", "bicycle"]);
-export const HELD = new Set(["plank", "cobra", "dog", "child", "fold"]);
-const SECS = { lunge: 6.4, sidelunge: 6.4, jack: 1.4, knees: 1.1, buttkick: 1, jumpsquat: 2.4, punch: 1.5, crosscrunch: 4.4, armcircle: 2.8, sidebend: 6, birddog: 6.4, climber: 1.4, bicycle: 2.4, squat: 3, calf: 2.2, catcow: 4.6 };
+const ROUND = new Set(["lunge", "sidelunge", "jack", "knees", "buttkick", "jumpsquat", "punch", "crosscrunch", "armcircle", "sidebend", "birddog", "climber", "bicycle", "swim", "star", "frog"]);
+export const HELD = new Set(["plank", "cobra", "dog", "child", "fold", "warrior", "tree", "chair", "triangle", "hundred", "teaser"]);
+const SECS = { lunge: 6.4, sidelunge: 6.4, jack: 1.4, knees: 1.1, buttkick: 1, jumpsquat: 2.4, punch: 1.5, crosscrunch: 4.4, armcircle: 2.8, sidebend: 6, birddog: 6.4, climber: 1.4, bicycle: 2.4, squat: 3, calf: 2.2, catcow: 4.6, rollup: 5, swim: 2.4, star: 2.4, frog: 2.4 };
 export const count = (move) => FILMS[move] || 1;
 const TAU = Math.PI * 2, unease = (d) => 0.5 - Math.sin(Math.asin(1 - 2 * d) / 3);
 // Where in the round film a person is, from how deep they are and which side is working. It undoes the timing the movement was written with.
@@ -13,8 +14,8 @@ export function spot(move, d, side = "L") {
   d = Math.min(1, Math.max(0, d)); const second = side === "R" ? 0.5 : 0;
   if (move === "jack" || move === "armcircle") return Math.acos(1 - 2 * d) / TAU;
   if (move === "bicycle") return side === "R" ? Math.acos(1 - 2 * d) / TAU : Math.acos(2 * d - 1) / TAU;
-  if (move === "jumpsquat") return unease(d) * 0.42;
-  if (move === "knees" || move === "buttkick" || move === "climber" || move === "punch") return second + Math.asin(d) / TAU;
+  if (move === "jumpsquat" || move === "star" || move === "frog") return unease(d) * 0.42;
+  if (move === "knees" || move === "buttkick" || move === "climber" || move === "punch" || move === "swim") return second + Math.asin(d) / TAU;
   return second + unease(d) * 0.21;
 }
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

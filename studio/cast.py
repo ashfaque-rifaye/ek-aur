@@ -37,6 +37,8 @@ CAST["guide"] = dict(
 
 CAST["man"] = dict(CAST["guide"], skin="#E8B48F", top="#17161A", pants="#1D1C21", stripe="#1D1C21", shoe="#F4F4F6", sole="#FFFFFF", band="#E8B48F", chest=(.2, .125))
 CAST["woman"] = dict(CAST["guide"], skin="#F0C0A0", top="#0E7F80", pants="#17161A", stripe="#17161A", shoe="#F4F4F6", sole="#FFFFFF", band="#F0C0A0", chest=(.165, .115), belly=(.125, .1), arm=.043, fore=.035)
+# Mini, for Kids mode: the same skeleton in her clothes. films.py puts her own big head on it
+CAST["mini"] = dict(CAST["guide"], skin="#D99B6C", top="#FFD21F", pants="#2F6FC4", stripe="#2F6FC4", shoe="#E0261C", sole="#FFFFFF", hair="#17120F", band="#D99B6C", chest=(.18, .13), belly=(.17, .135), arm=.05, fore=.044, leg=.088, calf=.066)
 
 # joints in the rest pose (arms out to the sides)
 HIP, KNEE, ANKLE = .79, .43, .085

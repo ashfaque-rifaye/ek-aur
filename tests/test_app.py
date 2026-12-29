@@ -143,6 +143,8 @@ def test_every_picture_exists():
     missing = [f"{w}/{n}" for w in coach.COACHES for n in want if not (ROOT / f"app/static/art/{w}/{n}.webp").exists()]
     films = json.loads(re.search(r"\{.*\}", (ROOT / "app/static/js/films.js").read_text(encoding="utf8"))[0])
     assert set(films) == set(coach.MOVES) - {"none"}  # every move the coach knows is filmed
+    kid = json.loads(re.findall(r"KID_FILMS = (\{.*\})", (ROOT / "app/static/js/films.js").read_text(encoding="utf8"))[0]); assert len(kid) == 10
+    missing += [f"mini/{m}-{i}" for m, n in kid.items() for i in range(n) if not (ROOT / f"app/static/film/mini/{m}-{i}.webp").exists()]
     missing += [f"{w}/{m}-{i}" for w in coach.COACHES for m, n in films.items() for i in range(n) if not (ROOT / f"app/static/film/{w}/{m}-{i}.webp").exists()]
     assert not missing, missing[:20]
 

@@ -2,15 +2,17 @@
 import { $, esc, fig, hues, who, COACH, MIC, toast, plural } from "./ui.js";
 import { store } from "./store.js";
 import { MOVE, plan, streak, totals, day, stand_in, resting, JOINTS } from "./plan.js";
+import { advice, compare, journey } from "./insights.js";
 import { state } from "./workout.js";
 import { say, wake, hush, voice, record, closeMic, head } from "./sound.js";
 
 // The few facts the coach may talk about. Nothing else leaves the phone.
 export function facts() {
   const d = day(), me = store.me, p = plan(me, store.log, d, state()), t = totals(store.log), last = store.log.at(-1), eaten = store.food(d).flatMap((x) => x.items);
+  const w = compare(store.log, [], d), j = journey(me, store.log), tip = advice({ me, log: store.log, excuses: store.excuses, pains: store.pains, today: d })[0]; // what other apps know stays out of this
   return [
     `Today's plan: ${p.moves.map((m) => `${MOVE[m.id].name} ${m.target}`).join(", ")}, about ${p.minutes} minutes`, p.restDay ? "Today is a planned rest day" : "", store.log.some((x) => x.day === d && x.finished) ? "Today's workout is done" : "Today's workout is not done yet",
-    `Streak ${plural(streak(me, store.log, d), "day")}`, `${t.reps} reps in ${plural(t.days, "workout")} so far`, last ? `Last workout ${last.day === d ? "today" : last.day}: ${last.moves.map((m) => `${MOVE[m.id]?.name} ${m.done}`).slice(0, 4).join(", ")}` : "No workouts yet",
+    `Streak ${plural(streak(me, store.log, d), "day")}`, `${t.reps} reps in ${plural(t.days, "workout")} so far`, `Last 7 days ${w.now.reps} reps, the 7 before ${w.before.reps}`, `Level ${j.name}, ${j.good} of ${j.of} solid workouts towards the next`, `Best advice now: ${tip.title} ${tip.why}`, last ? `Last workout ${last.day === d ? "today" : last.day}: ${last.moves.map((m) => `${MOVE[m.id]?.name} ${m.done}`).slice(0, 4).join(", ")}` : "No workouts yet",
     `Water today ${plural(store.water(d), "glass", "glasses")}`, eaten.length ? `Eaten today: ${eaten.map((x) => x.name).slice(0, 6).join(", ")}, roughly ${eaten.reduce((s, x) => s + x.protein, 0)} g protein` : "", p.resting.length ? `Resting: ${p.resting.join(", ")}` : "", p.program ? `Program: ${p.program.name}, session ${p.program.done + 1} of 12` : "",
   ].filter(Boolean).join(". ").slice(0, 880);
 }

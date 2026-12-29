@@ -19,9 +19,9 @@ def body(pose):
     return p
 
 
-LONG = {"buttkick": .9, "punch": 1.3, "climber": 1.2, "bicycle": 2.2, "jumpsquat": 2.0, "armcircle": 2.4}
-HOLD = ("cobra", "child", "dog", "fold")
-FLOOR = ("kneepush", "crunch", "legraise", "superman", "cobra", "catcow", "dog", "child", "birddog", "climber", "bicycle")
+LONG = {"buttkick": .9, "punch": 1.3, "climber": 1.2, "bicycle": 2.2, "jumpsquat": 2.0, "star": 2.2, "frog": 2.2, "swim": 1.8, "armcircle": 2.4}
+HOLD = ("cobra", "child", "dog", "fold", "warrior", "tree", "chair", "triangle", "hundred", "teaser")
+FLOOR = ("kneepush", "crunch", "legraise", "superman", "cobra", "catcow", "dog", "child", "birddog", "climber", "bicycle", "hundred", "teaser", "rollup", "swim")
 
 
 def film(name, yaw, reps, shape, dist=3.1, high=.75, fps=15, speed=1.0, noise=.004):
@@ -64,5 +64,7 @@ for n in ("sumo", "jumpsquat", "calf", "sidelunge", "crosscrunch", "buttkick", "
 for n in ("kneepush", "crunch", "legraise", "superman", "catcow", "birddog", "climber", "bicycle"):
     for yaw in (70, 90): J += [film(n, yaw, 5, 1.33)]
 J += [film("cobra", 90, 2, 1.33), film("child", 90, 2, 1.33), film("dog", 90, 2, 1.33), film("fold", 80, 2, .75)]
+J += [film(n, y, 2, .75) for n in ("warrior", "tree", "triangle") for y in (0, 15)] + [film("chair", y, 2, .75) for y in (45, 80)] + [film(n, y, 2, 1.33) for n in ("hundred", "teaser") for y in (75, 90)]
+J += [film(n, y, 5, .75) for n in ("star", "frog") for y in (0, 30)] + [film(n, y, 5, 1.33) for n in ("rollup", "swim") for y in (70, 90)]
 json.dump(J, open(sys.argv[sys.argv.index("--") + 1], "w"), separators=(",", ":"))
 print("films", len(J))

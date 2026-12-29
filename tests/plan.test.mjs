@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { plan, streak, totals, week, lastDays, back, between, MOVE, next, session, QUICK, PROGRAMS, JOINTS, badges, burned, calendar } from "../app/static/js/plan.js";
+import { plan, streak, totals, week, lastDays, back, between, MOVE, next, session, QUICK, PROGRAMS, JOINTS, badges, burned, calendar, STYLES, LEVELS, KIDS, PLAY, play, minutes, stand_in } from "../app/static/js/plan.js";
 const me = { goal: "strong", level: 1, days: [1, 3, 5], sore: [] }; // 28 Dec 2026 is a Monday
 const T = "2026-12-28";
 const did = (day, moves, extra = {}) => ({ day, moves: moves.map(([id, done, target]) => ({ id, done, target, best: done })), ...extra });
@@ -66,4 +66,20 @@ test("badges, calendar and energy", () => {
   assert.ok(b.first && b.hundred && b.minute && b.back && !b.thousand && !b.real);
   const c = calendar(log, T); assert.equal(c.length, 35); assert.equal(c.filter((d) => d.n).length, 2);
   assert.ok(burned([{ id: "squat", done: 20 }], 65) >= 4 && burned([{ id: "squat", done: 20 }], 65) <= 8);
+});
+
+test("seven styles, each with three levels that get harder", () => {
+  assert.equal(Object.keys(STYLES).length, 7);
+  for (const [id, s] of Object.entries(STYLES)) {
+    assert.equal(s.levels.length, LEVELS.length); assert.ok(MOVE[s.face], id);
+    const work = s.levels.map((r, n) => { assert.ok(r.moves.every((m) => MOVE[m] && MOVE[m].part !== "kids"), id); return session(r.moves, { ...me, sore: [] }, [], T, {}, n, r.sets, s.calm).reduce((a, m) => a + m.sets * m.target * MOVE[m.id].pace, 0); });
+    assert.ok(work[0] < work[1] && work[1] < work[2], id + " " + work);
+  }
+  assert.ok(STYLES.gentle.levels.every((r) => r.moves.every((m) => !MOVE[m].floor && !MOVE[m].jump))); // promised on the card
+});
+test("a style leaves out what hurts", () => { for (const s of Object.values(STYLES)) for (const r of s.levels) assert.ok(session(r.moves, { ...me, sore: ["knee"] }, [], T, {}, 2, 1).every((m) => !MOVE[m.id].joints.includes("knee"))); });
+test("kids only get animal moves, and the numbers grow", () => {
+  for (const p of PLAY) assert.ok(p.moves.every((m) => KIDS[m]));
+  assert.ok(play(["frog"], 0)[0].target < play(["frog"], 2)[0].target); assert.ok(minutes(play(PLAY[0].moves, 0)) >= 2);
+  const { moves } = plan({ ...me, level: 3 }, [], T); assert.ok(!moves.some((m) => MOVE[m.id].part === "kids"));
 });

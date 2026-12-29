@@ -132,7 +132,8 @@ MOVES = {
     "squat": "Squat", "sumo": "Sumo squat", "lunge": "Lunge", "sidelunge": "Side lunge", "calf": "Calf raise", "bridge": "Glute bridge", "pushup": "Push-up", "kneepush": "Knee push-up", "punch": "Boxing punches",
     "superman": "Superman", "birddog": "Bird dog", "plank": "Plank", "crunch": "Crunch", "legraise": "Leg raise", "bicycle": "Bicycle crunch", "crosscrunch": "Standing knee to elbow", "climber": "Mountain climber",
     "jack": "Jumping jack", "knees": "High knees", "buttkick": "Butt kicks", "jumpsquat": "Jump squat", "armcircle": "Arm circles", "sidebend": "Side bend", "catcow": "Cat and cow", "fold": "Forward fold",
-    "cobra": "Cobra", "dog": "Downward dog", "child": "Child's pose", "none": "No exercise is named",
+    "cobra": "Cobra", "dog": "Downward dog", "child": "Child's pose", "warrior": "Warrior pose", "tree": "Tree pose", "chair": "Chair pose", "triangle": "Triangle pose",
+    "hundred": "The hundred, Pilates", "rollup": "Roll-up, Pilates", "swim": "Swimming, Pilates", "teaser": "Teaser, Pilates", "none": "No exercise is named",
 }
 PLACES = {"knee": "Knee", "back": "Back or waist", "shoulder": "Shoulder", "wrist": "Wrist or hand", "neck": "Neck", "ankle": "Ankle or foot", "hip": "Hip", "elbow": "Elbow", "other": "Another place, or no place named"}
 TRAINER = {

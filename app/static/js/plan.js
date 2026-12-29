@@ -31,10 +31,21 @@ export const MOVE = {
   cobra: M("Cobra", "cobra", "stretch", "Opens the chest and stomach", ["back", "wrist"], 1, [15, 20, 30], { hold: true, floor: true }),
   dog: M("Downward dog", "downward dog", "stretch", "Calves, back and shoulders", ["wrist", "shoulder"], 1, [15, 20, 30], { hold: true, floor: true }),
   child: M("Child's pose", "child's pose", "stretch", "Rests the back", ["knee"], 1, [20, 25, 30], { hold: true, floor: true }),
+  warrior: M("Warrior", "warrior", "yoga", "Legs, hips and focus", ["knee", "hip"], 1, [15, 25, 40], { hold: true }),
+  tree: M("Tree", "tree", "yoga", "Balance and ankles", ["ankle"], 1, [10, 20, 40], { hold: true }),
+  chair: M("Chair", "chair", "yoga", "Thighs and back", ["knee"], 1, [10, 20, 40], { hold: true }),
+  triangle: M("Triangle", "triangle", "yoga", "Hips, waist and hamstrings", ["back", "hip"], 1, [15, 25, 40], { hold: true }),
+  hundred: M("The hundred", "the hundred", "pilates", "Deep stomach and breath", ["neck", "back"], 1, [15, 30, 50], { hold: true, floor: true }),
+  rollup: M("Roll-up", "roll-ups", "pilates", "Stomach, one bone at a time", ["back", "neck"], 5, [4, 6, 10], { floor: true }),
+  swim: M("Swimming", "swims", "pilates", "Whole back, shoulders and seat", ["back", "neck"], 1.2, [10, 20, 36], { floor: true }),
+  teaser: M("Teaser", "teaser", "pilates", "Everything at once", ["back", "hip", "neck"], 1, [5, 12, 25], { hold: true, floor: true }),
+  star: M("Star jump", "star jumps", "kids", "Whole body", ["knee", "ankle"], 2.4, [5, 8, 12], { jump: true }),
+  frog: M("Frog hop", "frog hops", "kids", "Legs and giggles", ["knee", "ankle"], 2.4, [5, 8, 12], { jump: true }),
 };
-export const PARTS = { legs: "Legs", arms: "Arms", back: "Back", core: "Core", cardio: "Breath", stretch: "Stretch" };
+export const PARTS = { legs: "Legs", arms: "Arms", back: "Back", core: "Core", cardio: "Breath", stretch: "Stretch", yoga: "Yoga", pilates: "Pilates" };
 export const JOINTS = { knee: "Knee", back: "Back", shoulder: "Shoulder", wrist: "Wrist", neck: "Neck", ankle: "Ankle", hip: "Hip", elbow: "Elbow" };
-const FAST = new Set(["jack", "knees", "buttkick", "punch", "climber", "bicycle"]);
+const OWN = new Set(["stretch", "yoga", "pilates", "kids"]); // never used to fill a gap in somebody's strength plan
+const FAST = new Set(["swim", "jack", "knees", "buttkick", "punch", "climber", "bicycle"]);
 const stepFor = (id) => (MOVE[id].unit === "seconds" ? 5 : FAST.has(id) ? 4 : 1);
 
 const DAYS = {
@@ -58,12 +69,30 @@ export const QUICK = {
   sweat: { name: "Sweat, fast", mins: 6, moves: ["jack", "punch", "knees", "jumpsquat"] },
   sleep: { name: "Before bed", mins: 5, moves: ["catcow", "child", "cobra", "dog", "fold"] },
 };
+// Every style has a way in, a middle and a hard end. level: which of the three numbers of a move is used.
+const R = (name, about, sets, ...moves) => ({ name, about, sets, moves });
+export const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+export const STYLES = {
+  strength: { name: "Strength", about: "Legs, arms, core. No weights but you.", face: "squat", levels: [R("Start here", "Slow, simple, solid", 1, "squat", "kneepush", "bridge", "birddog", "plank"), R("Getting strong", "Two rounds of the real thing", 2, "lunge", "pushup", "sumo", "superman", "plank"), R("No mercy", "Three rounds, long planks", 3, "jumpsquat", "pushup", "lunge", "legraise", "climber", "plank")] },
+  cardio: { name: "Cardio", about: "Out of breath, in a good way.", face: "jack", levels: [R("Warm engine", "No jumping at all", 1, "punch", "crosscrunch", "squat", "calf"), R("Sweat properly", "Two quick rounds", 2, "jack", "buttkick", "punch", "climber"), R("Full throttle", "Three rounds, few breaks", 3, "knees", "jumpsquat", "jack", "climber", "buttkick")] },
+  boxing: { name: "Boxing", about: "Hit the air. It had it coming.", face: "punch", levels: [R("First round", "Learn the punch", 1, "punch", "squat", "crosscrunch"), R("Three rounds", "Hands and feet", 2, "punch", "jack", "lunge", "crosscrunch"), R("Title fight", "Everything you have", 3, "punch", "jumpsquat", "climber", "pushup", "bicycle")] },
+  yoga: { name: "Yoga", about: "Hold still. It is harder than it looks.", face: "tree", calm: true, levels: [R("First flow", "Easy shapes, slow breath", 1, "catcow", "cobra", "tree", "fold", "child"), R("Stand strong", "Standing shapes and balance", 1, "dog", "warrior", "triangle", "tree", "chair", "child"), R("Long holds", "Two rounds, forty seconds at the longest", 2, "chair", "warrior", "triangle", "tree", "dog", "teaser", "child")] },
+  pilates: { name: "Pilates", about: "Small moves, deep burn.", face: "teaser", calm: true, levels: [R("Find your core", "Wake up the middle", 1, "bridge", "crunch", "birddog", "catcow"), R("The classics", "Straight from the mat", 1, "hundred", "rollup", "swim", "bicycle", "bridge"), R("Full mat", "Two rounds, and the teaser", 2, "hundred", "rollup", "teaser", "legraise", "swim", "plank")] },
+  stretch: { name: "Stretch", about: "For everything that feels tight.", face: "cobra", calm: true, levels: [R("Loosen up", "Standing, three minutes", 1, "armcircle", "sidebend", "fold"), R("Head to toe", "Down on the floor", 1, "catcow", "cobra", "dog", "child", "fold"), R("Deep and slow", "Longer holds", 1, "sidelunge", "dog", "triangle", "cobra", "fold", "child")] },
+  gentle: { name: "Gentle", about: "On your feet, no floor, no jumping. Good at seventy too.", face: "armcircle", calm: true, levels: [R("Easy does it", "Hold a chair if you like", 1, "armcircle", "sidebend", "calf", "crosscrunch"), R("A little more", "Adds sitting and standing", 1, "armcircle", "squat", "calf", "sidebend", "crosscrunch"), R("Steady legs", "Balance and strength", 2, "squat", "calf", "sidelunge", "tree", "crosscrunch")] },
+};
+// Kids play animals with Mini. The body does the same thing, the name is more fun, and nobody is corrected or scored.
+export const KIDS = { frog: ["Frog", "hops"], star: ["Star", "jumps"], armcircle: ["Butterfly", "flaps"], tree: ["Flamingo", "seconds"], knees: ["Horse", "steps"], catcow: ["Cat", "stretches"], cobra: ["Snake", "seconds"], dog: ["Puppy", "seconds"], child: ["Turtle", "seconds"], superman: ["Superhero", "flights"] };
+export const PLAY = [R("Jungle walk", "Easy. For the smallest", 1, "armcircle", "catcow", "cobra", "tree", "child"), R("Jump around", "Medium. Lots of hopping", 1, "frog", "star", "armcircle", "knees", "dog"), R("Superhero school", "Hard. For big kids", 2, "superman", "star", "frog", "knees", "tree", "child")];
+const SMALL = { reps: [4, 6, 8], seconds: [5, 8, 12] };
+export const play = (ids, L = 0, sets = 1) => ids.map((id) => ({ id, target: id === "knees" ? [10, 16, 24][L] : SMALL[MOVE[id].unit][L], sets, why: "", calm: true }));
+export const minutes = (list) => Math.max(2, Math.round(list.reduce((s, m) => s + m.sets * (m.target * MOVE[m.id].pace + (m.calm ? 14 : 28)), 0) / 60));
 const WARM = ["armcircle", "crosscrunch", "sidebend", "punch"], COOL = ["fold", "child", "cobra", "dog", "catcow"];
 const lvl = (me) => Math.min(3, Math.max(1, me.level || 1)) - 1;
 
 // The nearest move that does the same job and spares the sore places.
 export function stand_in(id, ok, taken = []) {
-  const m = MOVE[id], can = Object.keys(MOVE).filter((x) => x !== id && MOVE[x].part !== "stretch" && ok(x) && !taken.includes(x));
+  const m = MOVE[id], can = Object.keys(MOVE).filter((x) => x !== id && (!OWN.has(MOVE[x].part) || (MOVE[x].part === m.part && m.part !== "stretch")) && ok(x) && !taken.includes(x));
   return can.find((x) => MOVE[x].part === m.part && !!MOVE[x].jump <= !!m.jump) || can.find((x) => MOVE[x].part === m.part) || can.find((x) => !MOVE[x].jump) || null;
 }
 const EASIER = { pushup: "kneepush", jumpsquat: "squat", jack: "crosscrunch", bicycle: "crunch", lunge: "squat", legraise: "crunch", climber: "plank" };
@@ -118,10 +147,10 @@ export function plan(me, log, today, now = {}) {
 }
 
 // A one-off session, with sore places swapped out.
-export function session(ids, me, log, today, now = {}) {
+export function session(ids, me, log, today, now = {}, L = lvl(me), sets = 1, calm = false) {
   const rest = resting(me, log, today, now.pains), ok = (id) => !MOVE[id].joints.some((j) => rest.has(j)), out = [];
-  for (const id of ids) { const use = ok(id) ? id : MOVE[id].part === "stretch" ? COOL.find((x) => ok(x) && !ids.includes(x) && !out.includes(x)) : stand_in(id, ok, [...ids, ...out]); if (use && !out.includes(use)) out.push(use); }
-  return out.map((id) => ({ id, target: MOVE[id].base[lvl(me)], sets: 1, why: "" }));
+  for (const id of ids) { const use = ok(id) ? id : MOVE[id].part === "stretch" || MOVE[id].part === "yoga" ? COOL.find((x) => ok(x) && !ids.includes(x) && !out.includes(x)) : stand_in(id, ok, [...ids, ...out]); if (use && !out.includes(use)) out.push(use); }
+  return out.map((id) => ({ id, target: MOVE[id].base[L], sets, why: "", calm }));
 }
 
 // The next training day after today, planned from everything done so far.
@@ -167,7 +196,7 @@ export function week(me, log, today) {
 }
 
 // Rough energy use from the time each move takes. Standard activity values, light to hard.
-const EFFORT = { legs: 5, arms: 5, back: 3.5, core: 3.8, cardio: 8, stretch: 2.3 };
+const EFFORT = { legs: 5, arms: 5, back: 3.5, core: 3.8, cardio: 8, stretch: 2.3, yoga: 2.8, pilates: 3.5, kids: 6 };
 export const burned = (moves, kg = 65) => Math.round(moves.reduce((s, m) => s + ((m.total ?? m.done) * MOVE[m.id].pace / 60) * EFFORT[MOVE[m.id].part] * 3.5 * kg / 200, 0));
 export const spent = (moves) => moves.reduce((s, m) => s + (m.total ?? m.done) * MOVE[m.id].pace, 0) / 60;
 

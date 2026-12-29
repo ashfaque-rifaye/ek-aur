@@ -328,6 +328,118 @@ def plank_in(d):
     return q
 
 
+# ---- yoga ----
+def warrior(d):
+    p = stand(.55, .3)
+    p.update({"hips": (.10 * d, 0, mix(.60, .50, d)), "pelvis": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "head": (0, 0, 1.15 * d)})
+    p["foot.L"], p["foot.R"] = (.55, 0, ANKLE), (-.55, 0, ANKLE)
+    p["toes.L"], p["toes.R"] = (1, -.35, 0), (-.35, -1, 0); p["knee.L"], p["knee.R"] = (1, -.35, .1), (-.3, -1, 0)
+    for s, k in SIDES:
+        a = mix(-1.25, .0, d); reach(p, s, k, (k * cos(a), -.03, sin(a)), (k * .2, 1, 0))
+    return p
+
+
+def tree(d):
+    p = stand(.1, .12)
+    p.update({"hips": (-.045 * d, 0, HIP - .006), "head": (0, 0, 0)})
+    p["foot.R"] = (-.1, 0, ANKLE); p["foot.L"] = mix((.1, 0, ANKLE), (.0, -.035, .50), d)
+    p["foot.L"] = (p["foot.L"][0] + .16 * sin(pi * d), p["foot.L"][1] - .06 * sin(pi * d), p["foot.L"][2])
+    p["toes.L"] = mix((.12, -1, 0), (.12, -.35, -1), d); p["knee.L"] = mix((.12, -1, 0), (1, -.28, .1), d)
+    for s, k in SIDES:
+        a = mix(-1.25, 1.40, d); reach(p, s, k, (k * mix(cos(a), -.26, max(0, d * 2 - 1)), -.06, sin(a)), (k, .3, .1), ARM - .035 * d)
+    return p
+
+
+def chair(d):
+    p = squat_pose(.74 * d)
+    p.update({"pelvis": (.5 * d, 0, 0), "spine": (-.06 * d, 0, 0), "chest": (-.06 * d, 0, 0), "head": (-.15 * d, 0, 0)})
+    for s, k in SIDES:
+        a = mix(-1.35, .98, d); reach(p, s, k, (k * .12, -cos(a), sin(a)), (k * .6, .5, 0))
+    return p
+
+
+def triangle(d):
+    p = stand(.5, .3)
+    p.update({"hips": (-.10 * d, 0, .645), "pelvis": (0, .52 * d, 0), "spine": (0, .36 * d, 0), "chest": (0, .34 * d, 0), "head": (0, .1 * d, 0)})
+    p["foot.L"], p["foot.R"] = (.5, 0, ANKLE), (-.5, 0, ANKLE); p["toes.L"], p["toes.R"] = (1, -.4, 0), (-.3, -1, 0); p["knee.L"], p["knee.R"] = (.6, -1, 0), (-.2, -1, 0)
+    low = Vector((.47, -.12, .30)) - shoulder(p, 1)
+    for s, k in SIDES:
+        if d < 1: a = mix(-1.25, 0, min(1, d * 2)); way = Vector((k * cos(a), -.03, sin(a)))
+        u = ease(max(0, d * 2 - 1)); far = low.normalized() if k > 0 else Vector((-.05, 0, 1)); start = Vector((k, -.03, 0))
+        w = way if d < .5 else start.lerp(far, u); reach(p, s, k, w, (k * .2, 1, 0), min(ARM, low.length) if k > 0 and d > .97 else ARM)
+    return p
+
+
+# ---- pilates ----
+def legs_up(p, a):
+    for s, k in SIDES:
+        h = hipjoint(p, k); p["foot." + s] = tuple(h + Vector((-k * .06, -cos(a), sin(a))) * .695); p["toes." + s] = (0, -cos(a) + .2 * sin(a), sin(a) + .2 * cos(a)); p["knee." + s] = (0, sin(a), cos(a))
+    return p
+
+
+def hundred(d):
+    p = legs_up(on_back(.62 * d), mix(.12, .82, d))
+    for s, k in SIDES:
+        reach(p, s, k, (k * .1, -1, mix(-.06, -.16, d)), (k, 0, .4), ARM); p["fingers." + s], p["palm." + s] = (0, -1, 0), (0, 0, -1)
+    return p
+
+
+def teaser(d):
+    p = on_back(); p.update({"pelvis": (mix(-pi / 2 + .06, -.66, d), 0, 0), "spine": (.12 * sin(pi * d), 0, 0), "chest": (.14 * sin(pi * d), 0, 0), "head": (.1, 0, 0), "hips": (0, 0, mix(.125, .13, d))})
+    legs_up(p, mix(.12, .80, d))
+    for s, k in SIDES:
+        a = mix(3.0, .42, d); reach(p, s, k, (k * .12, -cos(a), sin(a)), (k * .8, .2, -.4)); p["fingers." + s], p["palm." + s] = (0, -1, .3), (0, 0, -1)
+    return p
+
+
+def rollup(d):
+    u = sin(pi * min(1, d))
+    p = on_back(); p.update({"pelvis": (mix(-pi / 2 + .06, .34, d), 0, 0), "spine": (mix(0, .42, d) + .25 * u, 0, 0), "chest": (mix(0, .45, d) + .2 * u, 0, 0), "head": (mix(.1, .3, d), 0, 0)})
+    legs_up(p, -.03)
+    for s, k in SIDES:
+        a = mix(3.05, -.12, ease(min(1, d * 1.25))); reach(p, s, k, (k * .14, -cos(a), sin(a)), (k * .7, .3, .4)); p["fingers." + s], p["palm." + s] = (0, -cos(a), sin(a)), (0, -sin(a), -abs(cos(a)) - .1)
+    return p
+
+
+def swim(t):
+    a = sin(2 * pi * t); p = superman(.78)
+    for s, k in SIDES:
+        u = .5 + .5 * k * a; v = 1 - u  # the left arm rises with the right leg
+        reach(p, s, k, (k * .12, -1, mix(-.02, .42, u)), (k, 0, .5), .5)
+        h = hipjoint(p, k); p["foot." + s] = tuple(h + Vector((k * .02, .68, mix(-.02, .24, v))))
+    return flat(p)
+
+
+# ---- for the little ones ----
+def leap(t, low, top, high):
+    """Down, up, in the air, and landing: the same timing as a jump squat."""
+    if t < .42: d, h, w = ease(t / .42), 0, 0
+    elif t < .56: d, h, w = 1 - ease((t - .42) / .14), 0, ease((t - .42) / .14)
+    elif t < .82: d, h, w = 0, sin(pi * (t - .56) / .26), 1
+    else: d, h, w = .35 * sin(pi * (t - .82) / .18), 0, 1 - ease((t - .82) / .18)
+    up = stand(.17, .3, **{"pelvis": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "head": (0, 0, 0)})
+    p = blend(blend(up, low, d), top, w * (.35 + .65 * h) if t < .82 else w * .35)
+    z = high * h; p["hips"] = (p["hips"][0], p["hips"][1], p["hips"][2] + z)
+    for s, k in SIDES:
+        f = p["foot." + s]; p["foot." + s] = (f[0], f[1], f[2] + z); x = p["toes." + s]; p["toes." + s] = (x[0], x[1], x[2] - .9 * h)
+        a = p["hand." + s]; q = shoulder(p, k); way = Vector((a[0], a[1], a[2] + z)) - q; p["hand." + s] = tuple(q + way.normalized() * min(way.length, ARM))
+    return p
+
+
+def star(t):
+    low = squat_pose(.85)
+    for s, k in SIDES: low["hand." + s] = (k * .16, -.2, .52)
+    return leap(t, low, jack(.5), .16)
+
+
+def frog(t):
+    low = stand(.3, .8, **{"hips": (0, .14, .31), "pelvis": (.62, 0, 0), "spine": (.12, 0, 0), "chest": (.1, 0, 0), "head": (-.55, 0, 0)})
+    for s, k in SIDES: low["hand." + s] = (k * .1, -.27, .06); low["knee." + s] = (k * 1.1, -.8, .2); low["elbow." + s] = (k * .5, .6, 0)
+    top = stand(.2, .5, **{"pelvis": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "head": (-.1, 0, 0)})
+    for s, k in SIDES: top["hand." + s] = (k * .36, -.08, 1.62)
+    return leap(t, low, top, .2)
+
+
 # name: (pose, turn in degrees, width, height, picture size in metres, middle x, middle z)
 TALL, WIDE = (480, 608), (640, 416)
 STAGED = {
@@ -335,9 +447,12 @@ STAGED = {
     "pushup": (pushup_pose, 66, *WIDE, 1.95, .1, .42), "kneepush": (kneepush, 66, *WIDE, 1.75, .02, .42), "bridge": (bridge_pose, 66, *WIDE, 1.75, -.05, .4),
     "crunch": (crunch, 66, *WIDE, 1.75, -.05, .42), "legraise": (legraise, 70, *WIDE, 1.85, -.05, .5), "superman": (superman, 66, *WIDE, 2.05, .05, .4), "cobra": (cobra, 66, *WIDE, 1.95, .1, .42),
     "catcow": (catcow, 72, *WIDE, 1.75, .1, .42), "dog": (dog, 72, *WIDE, 1.95, .1, .46), "child": (child, 66, *WIDE, 2.05, .1, .62), "plank": (plank_in, 66, *WIDE, 1.95, .1, .42),
+    "warrior": (warrior, 0, *TALL, 2.55, .09, .98), "tree": (tree, 0, *TALL, 2.2, 0, 1.02), "chair": (chair, 60, *TALL, 2.15, 0, .95), "triangle": (triangle, 0, *TALL, 2.35, .04, .95),
+    "hundred": (hundred, 68, *WIDE, 1.9, -.05, .45), "teaser": (teaser, 70, *WIDE, 2.0, -.05, .56), "rollup": (rollup, 70, *WIDE, 2.35, .1, .6),
 }
 LOOPED = {
     "lunge": (lunge, 68, *TALL, 1.95, 0, .86), "sidelunge": (sidelunge, 8, *TALL, 1.95, 0, .86), "jack": (jack, 0, *TALL, 2.15, 0, 1.0), "knees": (knees, 38, *TALL, 1.95, 0, .88), "buttkick": (buttkick, 58, *TALL, 1.95, 0, .88),
     "jumpsquat": (jumpsquat, 52, *TALL, 2.2, 0, .98), "punch": (punch, 42, *TALL, 1.95, 0, .86), "crosscrunch": (crosscrunch, 22, *TALL, 1.95, 0, .88), "armcircle": (armcircle, 34, *TALL, 2.15, 0, .98), "sidebend": (sidebend, 0, *TALL, 2.15, 0, .98),
     "birddog": (birddog, 66, *WIDE, 2.15, .08, .46), "climber": (climber, 66, *WIDE, 1.95, .1, .42), "bicycle": (bicycle, 62, *WIDE, 1.85, -.05, .42),
+    "swim": (swim, 66, *WIDE, 2.25, .05, .42), "star": (star, 0, *TALL, 2.25, 0, 1.02), "frog": (frog, 24, *TALL, 2.2, 0, .98),
 }

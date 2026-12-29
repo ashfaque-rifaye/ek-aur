@@ -1,10 +1,11 @@
 import { $, $$, esc, fig, hues, who, ground, COACH, LANGS, MIC, toast, plural } from "./ui.js";
 import { store } from "./store.js";
-import { MOVE, PARTS, JOINTS, PROGRAMS, QUICK, plan, streak, totals, week, lastDays, day, back, next, between, stand_in, resting, badges, burned, spent, calendar } from "./plan.js";
+import { MOVE, PARTS, JOINTS, PROGRAMS, QUICK, plan, streak, totals, week, day, back, next, between, stand_in, resting, badges, burned, spent, calendar, STYLES, LEVELS, KIDS, PLAY, play, session, minutes } from "./plan.js";
 import { LYING, count } from "./figure.js";
 import { STEPS, WRONG, PICTURED, facing, FIXED } from "./guide.js";
 import { state } from "./workout.js";
 import { converse, request } from "./trainer.js";
+import { dashboard } from "./dash.js";
 import { say, line, wake, hush, voice, record, closeMic, text } from "./sound.js";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -48,19 +49,20 @@ export function today(view, go) {
   draw(); return () => tidyUp(figs)();
 }
 
-const GROUNDS = ["marigold", "pink", "teal", "dark"];
+const GROUNDS = ["marigold", "pink", "teal", "dark"], LIST = Object.keys(MOVE).filter((id) => MOVE[id].part !== "kids");
 export function moves(view, go) {
   document.body.className = "cream"; const me = store.me; let part = "all", figs = [], eye = null, making = null;
   view.innerHTML = `<section class="page cream train"><h1 class="big stack">Pick a fight.</h1>
-    <div class="sect first"><h2 class="mid">Got a few minutes?</h2><div class="quick">${Object.entries(QUICK).map(([id, q], i) => `<a class="${GROUNDS[i % 4]}" href="#/go/q-${id}"><b>${q.name}</b><small>${q.mins} minutes, ${q.moves.length} moves</small></a>`).join("")}${store.mine.map((q, i) => `<div class="own"><a class="cream line" href="#/go/c-${i}"><b>${esc(q.name)}</b><small>${plural(q.moves.length, "move")}, made by you</small></a><button class="link" data-drop="${i}">Delete</button></div>`).join("")}</div></div>
+    <div class="styles">${Object.entries(STYLES).map(([id, s], i) => `<a class="${GROUNDS[i % 4]}" href="#/style/${id}"><b>${s.name}</b><small>${s.about}</small><canvas data-m="${s.face}" data-g="${GROUNDS[i % 4]}" data-who="${i % 2 ? "tara" : "arjun"}"></canvas></a>`).join("")}<a class="sky" href="#/kids"><b>Kids mode</b><small>Hop like a frog. Mini goes first.</small><canvas data-m="star" data-g="sky" data-who="mini"></canvas></a></div>
+    <div class="sect"><h2 class="mid">Got a few minutes?</h2><div class="quick">${Object.entries(QUICK).map(([id, q], i) => `<a class="${GROUNDS[i % 4]}" href="#/go/q-${id}"><b>${q.name}</b><small>${q.mins} minutes, ${q.moves.length} moves</small></a>`).join("")}${store.mine.map((q, i) => `<div class="own"><a class="cream line" href="#/go/c-${i}"><b>${esc(q.name)}</b><small>${plural(q.moves.length, "move")}, made by you</small></a><button class="link" data-drop="${i}">Delete</button></div>`).join("")}</div></div>
     <div class="sect"><h2 class="mid">Four weeks, twelve sessions</h2><div class="progs">${Object.entries(PROGRAMS).map(([id, q], i) => `<article class="${GROUNDS[(i + 1) % 4]}"><div><b>${q.name}</b><small>${q.about}</small>${me.program?.id === id ? `<p class="on">You're on it. ${plan(me, store.log, day(), state()).program.done} of 12 done.</p><button class="link" data-leave>Leave it</button>` : `<button class="btn small" data-join="${id}">Join</button>`}</div><canvas data-m="${q.days[0][0]}" data-who="${q.who}" data-g="${GROUNDS[(i + 1) % 4]}"></canvas></article>`).join("")}</div></div>
-    <div class="sect"><h2 class="mid" id="lib">All ${Object.keys(MOVE).length} moves</h2><p class="lede" style="margin:10px 0 18px">No equipment. Open one to see it done right, then try five.</p><div class="chips" role="radiogroup" aria-label="Show">${[["all", "All"], ...Object.entries(PARTS), ["calm", "No jumping"], ["stand", "Standing"]].map(([v, t]) => `<button class="chip" role="radio" aria-checked="${v === "all"}" data-part="${v}">${t}</button>`).join("")}</div><div class="moves"></div></div>
+    <div class="sect"><h2 class="mid" id="lib">All ${LIST.length} moves</h2><p class="lede" style="margin:10px 0 18px">No equipment. Open one to see it done right, then try five.</p><div class="chips" role="radiogroup" aria-label="Show">${[["all", "All"], ...Object.entries(PARTS), ["calm", "No jumping"], ["stand", "Standing"]].map(([v, t]) => `<button class="chip" role="radio" aria-checked="${v === "all"}" data-part="${v}">${t}</button>`).join("")}</div><div class="moves"></div></div>
     <div class="maker" id="maker"><button class="btn" id="make">Make my own</button></div></section>`;
   const grid = $(".moves", view), film = (c, i) => { const f = fig(c, { who: c.dataset.who || (i % 2 ? "tara" : "arjun"), colours: hues(c.dataset.g), layers: 3, spread: 0.045 }); f.best(c.dataset.m); return f; };
-  const tops = $$(".progs canvas", view).map(film);
+  const tops = $$(".progs canvas, .styles canvas", view).map(film);
   const list = () => {
     eye?.disconnect(); figs.forEach((f) => f.stop());
-    const ids = Object.keys(MOVE).filter((id) => part === "all" || MOVE[id].part === part || (part === "calm" && !MOVE[id].jump) || (part === "stand" && !MOVE[id].floor));
+    const ids = LIST.filter((id) => part === "all" || MOVE[id].part === part || (part === "calm" && !MOVE[id].jump) || (part === "stand" && !MOVE[id].floor));
     grid.innerHTML = ids.map((id, i) => `<a class="${GROUNDS[i % 4]}" href="#/moves/${id}" ${making ? `role="button" aria-pressed="${making.includes(id)}"` : ""} data-id="${id}"><b>${MOVE[id].name}</b><small>${MOVE[id].works}</small><canvas data-m="${id}" data-g="${GROUNDS[i % 4]}"></canvas>${making ? `<i class="pickno">${making.includes(id) ? making.indexOf(id) + 1 : "+"}</i>` : ""}</a>`).join("");
     const cs = $$("canvas", grid); figs = cs.map(film);
     const hover = matchMedia("(hover:hover)").matches; // films play under the mouse, or when a card reaches the middle of a phone's screen
@@ -83,8 +85,40 @@ export function moves(view, go) {
   return () => { eye?.disconnect(); [...figs, ...tops].forEach((f) => f.stop()); };
 }
 
+// One style, from the first day to the hard end. The person's own level is marked, every level is open.
+export function style(view, id) {
+  const s = STYLES[id]; if (!s) { location.hash = "#/moves"; return () => {}; }
+  const g = ground(), mine = Math.min(3, Math.max(1, store.me.level || 1)) - 1; document.body.className = "cream";
+  view.innerHTML = `<section class="page cream train style"><a href="#/moves" class="link">All styles</a><div class="top"><div><h1 class="big stack">${s.name}.</h1><p class="lede">${s.about}</p></div><canvas class="lead" data-m="${s.face}"></canvas></div>
+    <div class="ladder">${s.levels.map((r, n) => { const list = session(r.moves, store.me, store.log, day(), state(), n, r.sets, s.calm); return `<article class="${["teal", "marigold", "dark"][n]}"><header><small>${LEVELS[n]}${n === mine ? ", your level" : ""}</small><h2 class="mid">${r.name}</h2><p>${r.about}. About ${minutes(list)} minutes.</p></header><ul>${list.map((m) => `<li><canvas data-m="${m.id}" data-g="${["teal", "marigold", "dark"][n]}"></canvas><b><a href="#/moves/${m.id}">${MOVE[m.id].name}</a></b><span>${m.sets > 1 ? `${m.sets} × ` : ""}${m.target}${unit(m.id) ? " sec" : ""}</span></li>`).join("")}</ul><a class="btn" href="#/go/s-${id}-${n}">Start</a></article>`; }).join("")}</div>
+    ${s.name === "Gentle" || s.name === "Pilates" || s.name === "Yoga" ? '<p class="lede" style="margin-top:34px">Pregnant, recovering, or living with a heart, bone or balance problem? Show this list to your doctor first.</p>' : ""}</section>`;
+  const lead = fig($(".lead", view), { colours: hues(g), layers: 4 }); lead.loop(s.face);
+  const small = $$(".ladder canvas", view).map((c, i) => { const f = fig(c, { who: i % 2 ? "tara" : "arjun", layers: 2, spread: 0.05, colours: hues(c.dataset.g), anchor: "middle" }); f.best(c.dataset.m); return f; });
+  $$(".ladder .btn", view).forEach((b) => (b.onclick = () => wake()));
+  return tidyUp([lead, ...small]);
+}
+
+// Kids mode: animal moves, stars, and nothing about bodies, food or weight.
+export function kids(view) {
+  document.body.className = "sky"; const n = store.stars, G = ["marigold", "pink", "cream"];
+  view.innerHTML = `<section class="page sky kids"><a href="#/moves" class="link">Back to grown-ups</a><div class="top"><div><h1 class="big stack">Hop like a frog.</h1><p class="lede">I'm Mini. I do it first, then you. Nobody loses.</p>${n ? `<p class="stars" aria-label="${plural(n, "star")}">${"★".repeat(Math.min(n, 12))}<b>${n}</b></p>` : ""}</div><canvas class="lead"></canvas></div>
+    <div class="games">${PLAY.map((p, i) => `<a class="${G[i]}" href="#/go/play-${i}"><b>${p.name}</b><small>${p.about}. About ${minutes(play(p.moves, i, p.sets))} minutes.</small><span>${p.moves.map((id) => KIDS[id][0]).join(", ")}</span></a>`).join("")}</div>
+    <h2 class="mid" style="margin-top:52px">Pick an animal</h2><div class="zoo">${Object.entries(KIDS).map(([id, [t]], i) => `<a class="${["pink", "marigold", "cream", "teal"][i % 4]}" href="#/go/k-${id}"><canvas data-m="${id}" data-g="${["pink", "marigold", "cream", "teal"][i % 4]}"></canvas><b>${t}</b></a>`).join("")}</div>
+    <p class="lede adults">For grown-ups: stay close, clear some space, and stop if anything hurts. Kids mode has no scores for form, no calories and no weight. The microphone stays off, and the camera picture never leaves the phone.</p></section>`;
+  const lead = fig($(".lead", view), { who: "mini", layers: 5, colours: hues("sky") }); lead.loop("star");
+  const zoo = $$(".zoo canvas", view).map((c) => { const f = fig(c, { who: "mini", layers: 3, spread: 0.045, colours: hues(c.dataset.g) }); f.best(c.dataset.m); const a = c.closest("a"); a.onmouseenter = a.onfocus = () => f.loop(c.dataset.m); a.onmouseleave = a.onblur = () => f.best(c.dataset.m); return f; });
+  $$(".games a, .zoo a", view).forEach((a) => a.addEventListener("click", () => wake()));
+  return tidyUp([lead, ...zoo]);
+}
+function played(view, x) {
+  document.body.className = "sky";
+  view.innerHTML = `<section class="page sky kids won"><div class="top"><div><h1 class="big stack">${x.finished ? "You did it!" : "Nice playing!"}</h1><p class="stars big" aria-label="${plural(x.stars, "star")}">${"★".repeat(x.stars)}</p><p class="bubble right" id="bubble"></p><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;align-items:center"><a class="btn" href="#/kids">Play again</a><a class="link" href="#/moves">Done for today</a></div></div><canvas class="lead"></canvas></div></section>`;
+  const f = fig($(".lead", view), { who: "mini", layers: 6, colours: hues("sky") }); f.best("star"); f.bump(); text("kid_win").then((t) => { const b = $("#bubble", view); if (b) b.textContent = t; }); line("kid_win");
+  return tidyUp([f]);
+}
+
 export function move(view, id) {
-  if (!MOVE[id]) { location.hash = "#/moves"; return () => {}; }
+  if (!MOVE[id] || MOVE[id].part === "kids") { location.hash = "#/moves"; return () => {}; }
   const m = MOVE[id], g = ground(), bad = WRONG[id], pic = PICTURED.has(id), best = totals(store.log).best[id]; document.body.className = g;
   view.innerHTML = `<section class="page how ${g}"><div class="side"><canvas class="film" aria-label="${COACH[who()].name} doing a ${m.name.toLowerCase()}" role="img"></canvas><div class="speed" role="radiogroup" aria-label="Speed"><button class="chip" role="radio" aria-checked="true" data-v="1">Normal</button><button class="chip" role="radio" aria-checked="false" data-v="2.4">Slow</button></div></div>
     <div style="display:grid;gap:22px"><div><a href="#/moves" class="link">All moves</a><h1 class="big stack" style="margin-top:18px">${m.name}</h1><p class="lede" style="margin-top:14px">${m.works}${best ? `. Your best: ${best}${unit(id) ? " seconds" : ""}` : ""}</p></div><ol>${STEPS[id].map((s) => `<li>${s}</li>`).join("")}</ol>
@@ -158,12 +192,13 @@ export function pain(view, place, go) {
 
 export function done(view, go, x) {
   if (!x) { location.hash = "#/today"; return () => {}; }
+  if (x.kid) return played(view, x);
   const reps = x.moves.reduce((s, m) => s + (MOVE[m.id].unit === "reps" ? m.total : 0), 0), hold = x.moves.reduce((s, m) => s + (MOVE[m.id].unit === "seconds" ? m.total : 0), 0), g = x.finished ? ground() : "teal", n = streak(store.me, store.log, day()), scored = x.moves.filter((m) => m.form !== undefined), form = scored.length ? Math.round(scored.reduce((s, m) => s + m.form, 0) / scored.length) : 0, got = badges(store.me, store.log, day(), store.excuses).filter((b) => b.got), fresh = x.only ? [] : got.filter((b) => !store.seen.includes(b.id)); if (fresh.length) store.setSeen(got.map((b) => b.id));
   document.body.className = g; const key = x.hurt ? null : x.finished ? "win" : "short", big = reps || hold;
   view.innerHTML = `<section class="page done ${g}" style="display:grid;gap:30px;align-content:center"><div class="today" style="min-height:0"><div class="top" style="grid-row:auto;min-height:0"><div><h1 class="giant" id="big">${big}</h1><p class="mid">${reps ? plural(reps, "rep") : "seconds held"}. ${x.hurt ? "Rest now." : x.finished ? "All of it." : "It counts."}</p></div><canvas class="fig" aria-hidden="true"></canvas></div>
     <div><p class="bubble" id="bubble" ${key ? "" : "hidden"}></p><ul class="planlist" style="margin:20px 0">${x.moves.map((m) => `<li><canvas data-m="${m.id}" aria-hidden="true"></canvas><b>${MOVE[m.id].name}</b><small>${m.fix ? `Next time: ${FIXED[m.fix]}` : m.form === 100 ? "Every one clean" : m.done >= m.target ? "Target reached" : `Target was ${m.target} a set`}</small><span class="n">${m.total}<i style="margin:0 0 0 .1em">${unit(m.id)}</i></span></li>`).join("")}</ul>
-    ${x.only || !x.mins ? "" : `<div class="facts" style="margin:0 0 30px"><div><b>${x.mins}</b><span>${x.mins === 1 ? "minute" : "minutes"}</span></div><div><b>${burned(x.moves, store.weight.at(-1)?.kg)}</b><span>kcal, roughly</span></div>${form ? `<div><b>${form}<small>%</small></b><span>clean reps</span></div>` : ""}</div>`}
-    <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center"><a class="btn" href="${x.only ? `#/moves/${x.only}` : "#/today"}">${x.only ? "Back" : "See you next time"}</a><button class="link" id="card">Save as a picture</button></div>${fresh.length ? `<p class="mid" style="margin-top:28px">New badge: ${fresh.map((b) => b.name).join(", ")}</p>` : ""}${n > 1 && !x.only ? `<p class="mid" style="margin-top:28px">${plural(n, "day")} in a row</p>` : ""}</div></div></section>`;
+    ${x.only || !x.mins ? "" : `<div class="facts" style="margin:0 0 30px"><div><b>${x.mins}</b><span>${x.mins === 1 ? "minute" : "minutes"}</span></div><div><b>${burned(x.moves, store.weight.at(-1)?.kg)}</b><span>kcal, roughly</span></div>${x.hr ? `<div><b>${x.hr.avg}</b><span>heart rate, ${x.hr.max} at most</span></div>` : ""}${form ? `<div><b>${form}<small>%</small></b><span>clean reps</span></div>` : ""}</div>`}
+    <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center"><a class="btn" href="${x.only ? `#/moves/${x.only}` : "#/today"}">${x.only ? "Back" : "See you next time"}</a><button class="link" id="card">Save as a picture</button>${x.only ? "" : '<a class="link" href="#/you">What it means</a>'}</div>${fresh.length ? `<p class="mid" style="margin-top:28px">New badge: ${fresh.map((b) => b.name).join(", ")}</p>` : ""}${n > 1 && !x.only ? `<p class="mid" style="margin-top:28px">${plural(n, "day")} in a row</p>` : ""}</div></div></section>`;
   $("#big", view).style.textShadow = Array.from({ length: Math.min(14, big) }, (_, i) => `${-(i + 1) * 0.016}em ${-(i + 1) * 0.016}em 0 ${hues(g)[i % 6]}`).join(",");
   const mood = x.hurt ? "care" : x.finished ? "laugh" : "proud", f = fig($(".fig", view), { colours: hues(g), layers: 6, spread: 0.04 }); f.mood = mood; f.still("face-" + mood); voice.onlevel = (l) => f.talk(l);
   const minis = $$("[data-m]", view).map((c) => { const s = fig(c, { layers: 2, colours: hues(g), anchor: "middle" }); s.best(c.dataset.m); return s; });
@@ -179,12 +214,12 @@ export function done(view, go, x) {
 }
 
 export function you(view, go) {
-  const me = store.me, now = day(), t = totals(store.log), n = streak(me, store.log, now), wk = lastDays(store.log, now), top = Math.max(1, ...wk.map((d) => d.reps)), ex = store.excuses, won = ex.filter((x) => x.won).length, judged = ex.filter((x) => x.won !== null).length;
+  const me = store.me, now = day(), t = totals(store.log), n = streak(me, store.log, now), ex = store.excuses, won = ex.filter((x) => x.won).length, judged = ex.filter((x) => x.won !== null).length;
   document.body.className = "teal"; const say2 = { tired: "Tired", busy: "Busy", bored: "Bored", later: "Later", quit: "Wanted to stop", pain: "Pain", other: "Something else" };
   const best = Object.entries(t.best).filter(([id, v]) => v > 0 && MOVE[id].part !== "stretch"), bd = badges(me, store.log, now, ex), cal = calendar(store.log, now), kg = store.weight, mins = Math.round(store.log.reduce((s, x) => s + (x.mins || spent(x.moves || [])), 0)), scores = store.log.flatMap((x) => x.moves || []).filter((m) => m.form !== undefined), form = scores.length ? Math.round(scores.slice(-12).reduce((s, m) => s + m.form, 0) / Math.min(12, scores.length)) : null;
   view.innerHTML = `<section class="page teal"><h1 class="big stack">${n ? `${plural(n, "day")} strong.` : "Day one is waiting."}</h1>
-    <div class="facts" style="margin-top:36px"><div><b>${t.reps}</b><span>reps so far</span></div><div><b>${t.days}</b><span>${t.days === 1 ? "workout" : "workouts"}</span></div><div><b>${mins}</b><span>minutes</span></div><div><b>${ex.length}</b><span>${ex.length === 1 ? "excuse" : "excuses"}${judged ? `, ${won} beaten` : ""}</span></div>${form === null ? "" : `<div><b>${form}<small>%</small></b><span>clean reps lately</span></div>`}</div>
-    <div class="sect"><h2 class="mid">Reps, last 7 days</h2><ol class="chart" aria-label="Reps each day, last 7 days">${wk.map((d) => `<li>${d.reps || ""}<span style="height:${d.reps ? Math.max(6, (d.reps / top) * 78) : 0}%"></span></li>`).join("")}</ol><ol class="axis" aria-hidden="true">${wk.map((d) => `<li>${d.name}</li>`).join("")}</ol></div>
+    <div id="dash"></div>
+    <div class="sect"><h2 class="mid">All of it so far</h2><div class="facts" style="margin-top:22px"><div><b>${t.reps}</b><span>reps so far</span></div><div><b>${t.days}</b><span>${t.days === 1 ? "workout" : "workouts"}</span></div><div><b>${mins}</b><span>minutes</span></div><div><b>${ex.length}</b><span>${ex.length === 1 ? "excuse" : "excuses"}${judged ? `, ${won} beaten` : ""}</span></div>${form === null ? "" : `<div><b>${form}<small>%</small></b><span>clean reps lately</span></div>`}</div></div>
     <div class="sect"><h2 class="mid">Badges</h2><ul class="badges">${bd.map((b) => `<li class="${b.got ? "got" : ""}"><b>${b.name}</b><small>${b.how}</small></li>`).join("")}</ul></div>
     <div class="sect"><h2 class="mid">Last five weeks</h2><ol class="cal" aria-label="Days you trained">${cal.map((d) => `<li class="${d.n ? "on" : ""} ${d.today ? "now" : ""} ${d.future ? "later" : ""}"><span class="sr">${d.day}: ${d.n ? plural(d.n, "move") : "none"}</span><i aria-hidden="true">${+d.day.slice(8)}</i></li>`).join("")}</ol></div>
     <div class="sect"><h2 class="mid">Weight</h2>${kg.length > 1 ? `<svg class="line" viewBox="0 0 600 180" role="img" aria-label="Weight from ${kg[0].kg} to ${kg.at(-1).kg} kilos">${(() => { const l = kg.slice(-30), lo = Math.min(...l.map((x) => x.kg)) - 1, hi = Math.max(...l.map((x) => x.kg)) + 1, X = (i) => 14 + (i * 572) / (l.length - 1), Y = (v) => 164 - ((v - lo) / (hi - lo)) * 148; return `<polyline points="${l.map((x, i) => `${X(i)},${Y(x.kg)}`).join(" ")}" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><circle cx="${X(l.length - 1)}" cy="${Y(l.at(-1).kg)}" r="12" fill="#F2382C" stroke="currentColor" stroke-width="5"/>`; })()}</svg>` : ""}<form id="kg" class="inlineform"><input class="field less" inputmode="decimal" placeholder="${kg.length ? `${kg.at(-1).kg} kg last time` : "Your weight in kg, if you like"}" aria-label="Weight in kilos"><button class="btn small">Add</button></form><p style="font-size:17px;margin-top:12px">Only used to guess energy and protein. It changes slowly, so once a week is plenty.</p></div>
@@ -207,7 +242,7 @@ export function you(view, go) {
   $("#redo", view).onclick = () => go("/start");
   $("#save", view).onclick = () => { saveFile("ek-aur.json", "application/json", store.export()); };
   const w = $("#wipe", view); w.onclick = () => { if (w.dataset.sure) { store.wipe(); go("/"); } else { w.dataset.sure = 1; w.textContent = "Tap again to delete it all"; } };
-  return tidyUp([]);
+  const off = dashboard($("#dash", view), go, () => go("/you")), bye = tidyUp([]); return () => { off(); bye(); };
 }
 
 function saveFile(name, type, body) { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([body], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
