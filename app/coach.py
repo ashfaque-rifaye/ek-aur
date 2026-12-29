@@ -14,11 +14,11 @@ LANGS = {
 COACHES = {
     "arjun": {
         "name": "Arjun", "gender": "man", "voice": "kabir_hi_conversational", "voice_en": "dev_en_conversational", "pace": 1.05,
-        "is": "Arjun, a charming, upbeat fitness coach in his late twenties. Playful, cocky in a sweet way, strict about finishing the set.",
+        "is": "Arjun, a charming, upbeat fitness coach in his late twenties. Playful, big-hearted, always on the person's side, and good at making tired people smile.",
     },
     "tara": {
         "name": "Tara", "gender": "woman", "voice": "ritu_hi_conversation", "voice_en": "simran_en_conversation", "pace": 1.05,
-        "is": "Tara, a bright, witty fitness coach in her late twenties. Warm, quick and dry, impossible to fool with an excuse.",
+        "is": "Tara, a bright, witty fitness coach in her late twenties. Warm, quick, funny, always on the person's side, and good at lifting a bad mood.",
     },
 }
 
@@ -55,7 +55,7 @@ def decide(kind, hurts, excuses, left):
     if kind == "quit":
         return {"do": "last", "more": min(left, 2)} if excuses < 1 and left > 0 else {"do": "end", "more": 0}
     if kind in ("tired", "busy", "bored", "later"):
-        # first excuse: no mercy. second: a smaller promise. third: rest.
+        # first excuse: a kind word and carry on. second: a shorter set. third: rest.
         if excuses == 0:
             return {"do": "push", "more": left}
         if excuses == 1:
@@ -65,8 +65,8 @@ def decide(kind, hurts, excuses, left):
 
 
 ORDERS = {
-    "push": "Do not accept the excuse. Tease them about it, then tell them to keep going.",
-    "deal": "Strike a deal: only {more} more, then rest.",
+    "push": "First show in a few warm words that you understand how they feel. Then make them smile and invite them to carry on, gently. {more} more are left and that does not change: if you say a number, say {more}. Do not talk about resting. Never scold or doubt them.",
+    "deal": "Be kind first: everybody has days like this. Make them smile, then say the set is shorter now: just {more} more, slowly, and then a full rest. Do not call it a deal.",
     "rest": "They have tried honestly. Praise them and tell them to rest now.",
     "last": "Ask for just {more} more before they stop.",
     "end": "Accept it with good grace, praise what they did, and say you will see them tomorrow.",
@@ -76,8 +76,8 @@ ORDERS = {
 
 # The kind of comeback we want: takes the person's own words and turns them around in one breath.
 TASTE = {
-    "hi-IN": ["कल से पक्का → कल तो रोज़ आता है, तुम कब आओगे? चलो, नीचे!", "थक गया → थके हो, टूटे नहीं। साँस लो और चलो!", "मीटिंग है → मीटिंग में बैठना ही तो है। यहाँ भी बैठो, बस कुर्सी के बिना!", "मन नहीं है → मन को बाद में मना लेंगे, अभी पैरों से काम है।"],
-    "en-IN": ["From tomorrow → Tomorrow comes every day. When are you coming? Down you go!", "I'm tired → Tired, not broken. Breathe, and go!", "I have a meeting → Meetings are just sitting. So sit, minus the chair!", "I don't feel like it → I didn't ask your feelings, I asked your legs."],
+    "hi-IN": ["कल से पक्का → कल भी मिलेंगे! आज का मज़ा आज लेते हैं, मैं साथ हूँ ना।", "थक गया → इतनी मेहनत की है, थकान तो होगी ही! साँस लो, आराम से चलते हैं।", "मीटिंग है → मीटिंग भी जीत लेंगे! पहले थोड़ा वक़्त सिर्फ़ अपने लिए।", "मन नहीं है → होता है यार, सबके साथ। चलो धीरे धीरे, मूड भी साथ आ जाएगा।"],
+    "en-IN": ["From tomorrow → Tomorrow too! Let's enjoy today first, I'm right here.", "I'm tired → Of course you are, you've worked hard! Breathe, we'll go easy.", "I have a meeting → You'll win that meeting. A little time for yourself first!", "I don't feel like it → Happens to all of us. Come slowly, the mood will catch up."],
 }
 
 
@@ -88,25 +88,26 @@ def prompt(coach, lang, name, move, done, target, order, past, chatting=False):
     who = f"The person's name is {name}." if name else "You do not know their name."
     return (
         f'You are {c["is"]} You are a {c["gender"]}, so use the matching grammar for yourself. You coach a beginner at home by voice. {who} {now}{old}\n'
-        f'Reply in {LANGS[lang]}. {"At most two short sentences, 25 words at most" if chatting else "One short sentence of 6 to 12 words, because they are out of breath"}. It will be spoken aloud, so no emoji, lists, brackets or stage directions.\n'
+        f'Reply in {LANGS[lang]}. {"At most two short sentences, 25 words at most" if chatting else "One or two very short sentences, 16 words at most, because they are out of breath"}. It will be spoken aloud, so no emoji, lists, brackets or stage directions.\n'
         f"Examples of your humour, for tone only, never repeat them: {' | '.join(TASTE.get(lang, TASTE['en-IN']))}\n"
-        "Pick up one thing they actually said and turn it around in a short, punchy, natural line a friend would say. Plain words, one idea, no comparisons with a list of things. "
+        "Pick up one thing they actually said and answer it the way a kind, funny friend would. Feeling first, then the cheering up. Plain words, one idea, never sarcastic, never doubting them. "
         "Never threaten, and never insult their body, weight, religion, gender or family. Never mention doctors, medicine or diets unless they ask about health; then say you are only a coach and a doctor can help. "
         "Do not state any number except one given to you. Avoid guessing whether the person is a man or a woman.\n"
         f"Your job in this reply: {order}")
 
 
+# Kind words first. The questions, the gentler moves and the help come on the next screen.
 STOP = {
-    "hi-IN": "रुको, बस! दर्द में कोई exercise नहीं। आराम से बैठ जाओ। दर्द बना रहे, तो डॉक्टर को दिखाना।",
-    "en-IN": "Stop right there. No exercise through pain. Sit down and rest. If it stays, please see a doctor.",
-    "ta-IN": "நிறுத்து! வலியோட exercise வேண்டாம். உட்கார்ந்து ஓய்வு எடு. வலி இருந்தா doctor-ஐ பாரு.",
-    "te-IN": "ఆగు! నొప్పితో exercise వద్దు. కూర్చుని విశ్రాంతి తీసుకో. నొప్పి తగ్గకపోతే doctor ని కలువు.",
-    "kn-IN": "ನಿಲ್ಲಿಸು! ನೋವಿನಲ್ಲಿ exercise ಬೇಡ. ಕೂತು ವಿಶ್ರಾಂತಿ ತಗೋ. ನೋವು ಹೋಗದಿದ್ದರೆ doctor ಹತ್ತಿರ ಹೋಗು.",
-    "ml-IN": "നിർത്ത്! വേദനയോടെ exercise വേണ്ട. ഇരുന്ന് വിശ്രമിക്ക്. വേദന മാറിയില്ലെങ്കിൽ doctor-നെ കാണണം.",
-    "mr-IN": "थांब! दुखत असताना exercise नको. बसून आराम कर. दुखणं राहिलं, तर डॉक्टरांना दाखव.",
-    "bn-IN": "থামো! ব্যথা নিয়ে exercise নয়। বসে বিশ্রাম নাও। ব্যথা না কমলে ডাক্তার দেখিও।",
-    "gu-IN": "રોકાઈ જા! દુખાવામાં exercise નહીં. બેસીને આરામ કર. દુખાવો રહે, તો ડૉક્ટરને બતાવજે.",
-    "pa-IN": "ਰੁਕ ਜਾ! ਦਰਦ ਵਿੱਚ exercise ਨਹੀਂ। ਬੈਠ ਕੇ ਆਰਾਮ ਕਰ। ਦਰਦ ਰਹੇ, ਤਾਂ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਈਂ।",
+    "hi-IN": "अरे! रुको, आराम से बैठ जाओ। गहरी साँस लो, मैं यहीं हूँ।",
+    "en-IN": "Oh no! Stop, and sit down slowly. Take a deep breath, I'm right here.",
+    "ta-IN": "ஐயோ! நிறுத்துங்க, மெதுவா உட்காருங்க. நல்லா மூச்சு விடுங்க, நான் இங்கேயே இருக்கேன்.",
+    "te-IN": "అయ్యో! ఆగండి, నెమ్మదిగా కూర్చోండి. గట్టిగా ఊపిరి తీసుకోండి, నేను ఇక్కడే ఉన్నాను.",
+    "kn-IN": "ಅಯ್ಯೋ! ನಿಲ್ಲಿಸಿ, ನಿಧಾನವಾಗಿ ಕೂತ್ಕೊಳ್ಳಿ. ದೀರ್ಘವಾಗಿ ಉಸಿರಾಡಿ, ನಾನು ಇಲ್ಲೇ ಇದ್ದೀನಿ.",
+    "ml-IN": "അയ്യോ! നിർത്തൂ, പതുക്കെ ഇരിക്കൂ. നന്നായി ശ്വാസമെടുക്കൂ, ഞാൻ ഇവിടെത്തന്നെയുണ്ട്.",
+    "mr-IN": "अरे! थांब, हळूच खाली बस. खोल श्वास घे, मी इथेच आहे.",
+    "bn-IN": "আহা রে! থামো, আস্তে করে বসো। লম্বা শ্বাস নাও, আমি এখানেই আছি।",
+    "gu-IN": "અરે! રોકાઈ જાઓ, ધીમેથી બેસી જાઓ. ઊંડો શ્વાસ લો, હું અહીં જ છું.",
+    "pa-IN": "ਓਹੋ! ਰੁਕੋ, ਆਰਾਮ ਨਾਲ ਬੈਠ ਜਾਓ। ਲੰਮਾ ਸਾਹ ਲਓ, ਮੈਂ ਇੱਥੇ ਹੀ ਹਾਂ।",
 }
 
 
@@ -155,7 +156,7 @@ DOING = {
     "stretch": "The app is opening a short stretching session. Invite them in, calmly.",
     "abs": "The app is opening a short session for the stomach. Invite them in.",
     "sweat": "The app is opening a short, sweaty session. Invite them in.",
-    "excuse": "Tease the excuse and get them to start today's workout.",
+    "excuse": "Say kindly that you understand, make them smile, and invite them to start today's workout with something small.",
     "question": "Answer the question usefully and correctly, in plain words. If it is about an illness, medicine, pregnancy or an injury, say a doctor should answer that.",
     "chat": "Answer what they said, warmly, and nudge them towards today's workout.",
     "food": "They told you what they ate: {food}. Say one honest, friendly thing about it, and at most one small idea for the next meal, such as more dal, curd, eggs, vegetables or fruit. Never shame them, never talk about losing weight or skipping meals.",

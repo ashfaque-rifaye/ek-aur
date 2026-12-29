@@ -105,9 +105,10 @@ const weekday = (key) => { const [y, m, d] = key.split("-").map(Number); return 
 
 // Everything that should be left alone today: what the person told us about, and anything that hurt in the last three days.
 // A pain they have marked as gone stops counting. One they say is still there starts its three days again.
+// One that is only being watched counts for today alone: tomorrow the coach asks first.
 export function resting(me, log, today, pains = []) {
   const gone = new Set(pains.filter((p) => p.gone && !pains.some((q) => q.place === p.place && !q.gone)).map((p) => p.place));
-  return new Set([...(me.sore || []), ...log.filter((x) => x.day <= today && between(x.day, today) <= 3).flatMap((x) => x.pain || []).filter((x) => !gone.has(x)), ...pains.filter((p) => !p.gone && between(p.last, today) <= 3).map((p) => p.place)]);
+  return new Set([...(me.sore || []), ...log.filter((x) => x.day <= today && between(x.day, today) <= 3).flatMap((x) => x.pain || []).filter((x) => !gone.has(x)), ...pains.filter((p) => !p.gone && between(p.last, today) <= (p.watch ? 0 : 3)).map((p) => p.place)]);
 }
 
 // me: { goal, level, days: [0-6], sore: [joints], mins, quiet, program: { id, from } }   log: [{ day, moves: [{ id, done, target }], pain: [joints], finished }]
@@ -144,6 +145,13 @@ export function plan(me, log, today, now = {}) {
   const warm = ends(WARM, mins <= 5 ? 1 : 2, past.length).map((m) => ({ ...m, kind: "warm" })), cool = ends(COOL, mins <= 5 ? 1 : 2, past.length).map((m) => ({ ...m, kind: "cool" }));
   const of = (l, r) => l.reduce((s, m) => s + m.sets * (m.target * MOVE[m.id].pace + r), 0);
   return { day: today, moves, warm, cool, all: [...warm, ...moves, ...cool], minutes: Math.max(4, Math.round((of(moves, 30) + of(warm, 12) + of(cool, 12)) / 60)), restDay: !(me.days || [1, 3, 5]).includes(weekday(today)), comeback: back2, gap, resting: [...rest], program: prog ? { ...me.program, name: prog.name, done: mine, of: 12 } : null };
+}
+
+// Three gentle moves that leave a sore place alone.
+const LOADS = { back: ["bridge", "sidebend", "crosscrunch"], hip: ["bridge", "crosscrunch"], knee: ["crosscrunch"], shoulder: ["armcircle"], elbow: ["armcircle"], neck: ["armcircle", "bridge"] };
+export function gentle(place, rest = new Set()) {
+  const bad = new Set([...rest, place]);
+  return ["bridge", "armcircle", "sidebend", "crosscrunch", "calf", "punch", "squat"].filter((id) => ![...bad].some((j) => MOVE[id].joints.includes(j) || LOADS[j]?.includes(id))).slice(0, 3);
 }
 
 // A one-off session, with sore places swapped out.
@@ -197,7 +205,8 @@ export function week(me, log, today) {
 
 // Rough energy use from the time each move takes. Standard activity values, light to hard.
 const EFFORT = { legs: 5, arms: 5, back: 3.5, core: 3.8, cardio: 8, stretch: 2.3, yoga: 2.8, pilates: 3.5, kids: 6 };
-export const burned = (moves, kg = 65) => Math.round(moves.reduce((s, m) => s + ((m.total ?? m.done) * MOVE[m.id].pace / 60) * EFFORT[MOVE[m.id].part] * 3.5 * kg / 200, 0));
+export const energy = (moves, kg = 65) => moves.reduce((s, m) => s + ((m.total ?? m.done) * MOVE[m.id].pace / 60) * EFFORT[MOVE[m.id].part] * 3.5 * kg / 200, 0);
+export const burned = (moves, kg) => Math.round(energy(moves, kg));
 export const spent = (moves) => moves.reduce((s, m) => s + (m.total ?? m.done) * MOVE[m.id].pace, 0) / 60;
 
 const all = (log) => log.flatMap((x) => x.moves || []);

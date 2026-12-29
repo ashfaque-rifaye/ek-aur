@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { plan, streak, totals, week, lastDays, back, between, MOVE, next, session, QUICK, PROGRAMS, JOINTS, badges, burned, calendar, STYLES, LEVELS, KIDS, PLAY, play, minutes, stand_in } from "../app/static/js/plan.js";
+import { gentle, resting, energy, plan, streak, totals, week, lastDays, back, between, MOVE, next, session, QUICK, PROGRAMS, JOINTS, badges, burned, calendar, STYLES, LEVELS, KIDS, PLAY, play, minutes, stand_in } from "../app/static/js/plan.js";
 const me = { goal: "strong", level: 1, days: [1, 3, 5], sore: [] }; // 28 Dec 2026 is a Monday
 const T = "2026-12-28";
 const did = (day, moves, extra = {}) => ({ day, moves: moves.map(([id, done, target]) => ({ id, done, target, best: done })), ...extra });
@@ -82,4 +82,17 @@ test("kids only get animal moves, and the numbers grow", () => {
   for (const p of PLAY) assert.ok(p.moves.every((m) => KIDS[m]));
   assert.ok(play(["frog"], 0)[0].target < play(["frog"], 2)[0].target); assert.ok(minutes(play(PLAY[0].moves, 0)) >= 2);
   const { moves } = plan({ ...me, level: 3 }, [], T); assert.ok(!moves.some((m) => MOVE[m.id].part === "kids"));
+});
+
+test("the gentler moves leave the sore place alone, and there are always three", () => {
+  for (const j of Object.keys(JOINTS)) { const g = gentle(j); assert.ok(g.length >= 2, j + g); for (const id of g) { assert.ok(!MOVE[id].joints.includes(j)); assert.ok(!MOVE[id].jump); } }
+  assert.equal(gentle("knee").length, 3); assert.ok(!gentle("knee").includes("crosscrunch"));
+});
+test("a pain being watched rests that part today, and tomorrow the coach asks first", () => {
+  const pains = [{ place: "knee", first: "2026-12-29", last: "2026-12-29", gone: false, watch: true }], who = { sore: [] };
+  assert.ok(resting(who, [], "2026-12-29", pains).has("knee")); assert.ok(!resting(who, [], "2026-12-30", pains).has("knee"));
+  assert.ok(resting(who, [], "2026-12-30", [{ ...pains[0], watch: undefined }]).has("knee"));
+});
+test("energy grows with every rep and rounds to the number on the result page", () => {
+  const e = (n) => energy([{ id: "squat", total: n }]); assert.ok(e(1) > 0.1 && e(2) > e(1)); assert.equal(burned([{ id: "squat", total: 40 }]), Math.round(e(40)));
 });

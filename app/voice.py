@@ -111,7 +111,7 @@ def answer(text, who, lang, name="", move="", done=0, target=0, excuses=0, past=
     if move:
         order = coach.ORDERS[step["do"]].format(more=step["more"])
     else:
-        order = "Tease the excuse and get them to start today's workout." if kind in ("tired", "busy", "bored", "later", "quit") else "Answer what they said, warmly and usefully."
+        order = "Say kindly that you understand, make them smile, and invite them to start today's workout with something small." if kind in ("tired", "busy", "bored", "later", "quit") else "Answer what they said, warmly and usefully."
     r = c.chat.completions(model=CHAT, max_tokens=140, temperature=.7, messages=[
         {"role": "system", "content": coach.prompt(who, lang, name, move, done, target, order, list(past), chatting=not move)}, {"role": "user", "content": text}])
     note("105b", 1)

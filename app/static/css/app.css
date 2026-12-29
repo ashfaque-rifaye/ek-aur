@@ -281,3 +281,14 @@ label.btn:focus-within{outline:4px solid var(--ink);outline-offset:4px}
 .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(400px,44%)),1fr));gap:18px;margin-top:clamp(48px,7vw,96px)}.panel{padding:26px 24px 28px;min-width:0}.panel .chart{height:170px;margin-top:22px;gap:12px}.panel .chart li{font-size:15px}.panel .axis{gap:12px;font-size:15px}.panel .line{max-width:none}
 .eye .hr{font-size:clamp(17px,1.5vw,22px);padding:10px 14px 6px;font-weight:700}.eye .hr b{font-size:clamp(34px,4.4vw,64px);font-weight:800}
 .inlineform label{flex:1 0 100%}
+
+/* after every rep */
+.live{position:absolute;z-index:2;right:var(--pad);bottom:max(14px,14dvh);display:grid;gap:clamp(6px,1.3dvh,14px);text-align:right;color:var(--cream);background:rgb(12 10 16/.8);padding:14px 16px 10px;max-width:46%}
+.live p{font-weight:800;font-size:clamp(17px,1.5vw,26px);letter-spacing:-.025em;line-height:1.05}
+.live b{display:block;font-weight:800;font-size:clamp(28px,3vw,54px);letter-spacing:-.05em;line-height:.85}.live b small{font-size:.5em;letter-spacing:-.02em;margin-left:.05em}
+.live span{display:block;font-weight:600;font-size:16px;line-height:1.1;margin-top:3px}
+.kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px;max-width:640px}.kind div{border:3px solid var(--fg);padding:10px 12px 8px;display:grid;gap:2px}.kind canvas{width:100%;height:clamp(96px,15vw,170px)}.kind b{font-weight:800;font-size:clamp(18px,1.7vw,24px);letter-spacing:-.03em;line-height:1.02}.kind small{font-size:16px}
+@media(max-width:600px){.live{padding:9px 10px 6px;bottom:12px}.live span{font-size:14px}}
+/* pain, next to the camera */
+.gym.care .led{display:block;overflow:auto;scrollbar-width:none}.care .page{min-height:100%;padding:18px clamp(18px,2vw,40px) 40px}.care .hurt .top{grid-template-columns:minmax(0,1fr);gap:14px}.care .hurt .fig{order:-1;height:min(38dvh,420px);padding:0}.care .big{font-size:clamp(32px,3.3vw,64px)}.care .lede{font-size:clamp(17px,1.25vw,24px)}.care .kind canvas{height:clamp(84px,11vw,190px)}
+@media(max-aspect-ratio:1/1){.gym.care{grid-template-rows:minmax(0,.62fr) minmax(0,1.5fr)}.care .hurt .fig{height:22dvh}}

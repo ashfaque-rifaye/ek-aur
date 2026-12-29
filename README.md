@@ -2,16 +2,16 @@
 
 *"One more!"* A home fitness coach that shows you the move, corrects you through the camera, hears your excuses in ten Indian languages, and talks you into one more.
 
-**Try it: https://ek-aur-sage.vercel.app** (best on a phone). To look around without signing up for anything, open [the version with made-up data](https://ek-aur-sage.vercel.app/?sample=1#/today).
+**Try it: https://ek-aur-sage.vercel.app** (best on a phone). To look around first, open [the version with made-up data](https://ek-aur-sage.vercel.app/?sample=1#/today).
 
 Built for the **Hit the Gym** track of the Sarvam Year-End Hackathon 2026.
 
 ## Test it in two minutes
 
-No sign-up. These links open with made-up data, so you can skip the setup. Chrome on an Android phone or a laptop works best.
+These links open with made-up data, so you can skip the setup. Chrome on an Android phone or a laptop works best.
 
 1. **Do a squat.** Open [Squat](https://ek-aur-sage.vercel.app/?sample=1#/moves/squat), tap **Try five**, then **Use the camera**. Stand two big steps back so your whole body shows. Go down halfway once: it should not count, and the coach tells you.
-2. **Make an excuse.** Leave **Hear my excuses as I go** ticked. Halfway through, say "kal se pakka" or "I'm tired". The coach answers out loud.
+2. **Make an excuse.** Leave **Hear my excuses as I go** ticked. Halfway through, say "kal se pakka" or "I'm tired". The coach cheers you up out loud. Then say "my knee hurts" and see what happens.
 3. **Ask your trainer.** Open [Coach](https://ek-aur-sage.vercel.app/?sample=1#/talk) and say or type "I ate two rotis and dal", then "make today lighter".
 4. **See the advice.** Open [You](https://ek-aur-sage.vercel.app/?sample=1#/you) for the dashboard, and [Kids mode](https://ek-aur-sage.vercel.app/?sample=1#/kids) to meet Mini.
 
@@ -27,9 +27,11 @@ No camera? Tap **Go without it** and follow the coach's pace.
 
 **A coach who watches you.** Your camera counts the reps. When your knees cave in, your heels lift, your hips sag or your chest drops, that part lights up on the screen, the coach says it aloud and shows the right position. Fix it and you hear about that too. Struggle through a set and you are offered a gentler version of the move.
 
-**A coach who argues.** Make an excuse out loud mid-set. The first gets no mercy, the second gets a deal of three more, the third gets a rest.
+**Something to know after every rep.** Clean or not, how long it took, your share of clean reps so far, and roughly how many calories you have burnt. Never in Kids mode.
 
-**A coach who takes pain seriously.** Say it hurts and everything stops. That part is rested for three days, the plan changes around it, and the coach asks again before anything comes back. Chest pain, fainting or trouble breathing gets one answer: stop, and get medical help.
+**A coach on your side.** Make an excuse out loud mid-set. The first gets a kind word and a smile, the second a shorter set, the third a full rest.
+
+**A coach who takes pain seriously.** Say it hurts and the set stops. The coach comforts you, asks how it feels, and offers gentler moves that leave that part alone. If it stays, it puts a check-in in your calendar or finds a physio nearby. Changing the plan comes last, and the coach asks again before anything comes back. Chest pain, fainting or trouble breathing gets one answer: stop, and get medical help.
 
 **A personal trainer for the rest of the day.** Tap the coach on any page and just talk, in ten languages: "make today lighter", "swap the plank", "I drank two glasses of water", "I ate two rotis and dal", "how am I doing?", "my knee hurts". The app does it, says so, and lets you undo it.
 

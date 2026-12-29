@@ -28,7 +28,8 @@ export const store = {
   swaps(d) { return data.swaps[d] || {}; },
   setSwap(d, from, to) { data.swaps = keep({ ...data.swaps, [d]: { ...data.swaps[d], [from]: to } }, 14); save(); },
   get pains() { return data.pains; },
-  setPain(place, d, gone = false) { const old = data.pains.find((p) => p.place === place && !p.gone); if (old) Object.assign(old, { last: d, gone }); else data.pains = [...data.pains, { place, first: d, last: d, gone }].slice(-60); save(); },
+  // watch: it hurts today and the coach asks again tomorrow. Without it, the plan rests that part.
+  setPain(place, d, gone = false, watch = false) { const old = data.pains.find((p) => p.place === place && !p.gone); if (old) { const keep = watch && old.watch; Object.assign(old, { last: d, gone }); if (keep) old.watch = true; else if (!watch) delete old.watch; } else data.pains = [...data.pains, { place, first: d, last: d, gone, ...(watch ? { watch } : {}) }].slice(-60); save(); },
   get weight() { return data.weight; },
   addWeight(d, kg) { data.weight = [...data.weight.filter((x) => x.day !== d), { day: d, kg }].sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-400); save(); },
   get mine() { return data.mine; },

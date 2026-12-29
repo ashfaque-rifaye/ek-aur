@@ -18,3 +18,7 @@ test("the made-up sample never touches saved data", () => {
   store.setMe({ name: "Riya2" }); store.setWater("2026-12-28", 1); store.addFood({ at: 1, day: "2026-12-28", items: [] }); store.addDay({ day: "2026-12-28", moves: [] }); store.setPain("back", "2026-12-28"); store.wipe();
   assert.equal(disk.get("ek-aur"), before);
 });
+
+test("watching a pain never undoes a plan that already rests it", () => {
+  store.setPain("hip", "2026-12-28", false, true); const p = () => store.pains.find((x) => x.place === "hip"); assert.equal(p().watch, true); store.setPain("hip", "2026-12-29"); assert.equal(p().watch, undefined); store.setPain("hip", "2026-12-29", false, true); assert.equal(p().watch, undefined);
+});

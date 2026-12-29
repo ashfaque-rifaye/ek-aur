@@ -104,6 +104,10 @@ for k, (en, hi) in {
     LINES["how_" + k] = (en, hi)
 LINES |= {
     "arms": ("Lift your arms up.", "हाथ ऊपर उठाओ।"),
+    # something hurts: ask, then something gentler, then help. Changing the plan comes last
+    "painfeel": ("I'm sorry it hurts. Tell me, how does it feel?", "ओह, दर्द हो रहा है। बताओ, कैसा लग रहा है?"),
+    "painkind": ("Then we'll be kind to it. Try these instead, slowly. They don't load it.", "तो उसका ध्यान रखेंगे। इसकी जगह ये करके देखो, आराम से। इनमें उस पर ज़ोर नहीं पड़ता।"),
+    "painhelp": ("Let's get you some help. Pick a time, and we'll look at it again.", "चलो, मदद लेते हैं। एक समय चुन लो, फिर से देखेंगे।"),
     # Kids mode: short, warm, and never a correction
     "kid_hello": ("Hello, little champion! Today we play animals. If anything hurts, stop and tell a grown-up.", "हैलो, छोटे चैंपियन! आज हम जानवर बनेंगे। कुछ भी दुखे, तो रुक जाना और बड़ों को बताना।"),
     "kid_yay": ("Wow! You got a star!", "अरे वाह! एक तारा तुम्हारा!"),

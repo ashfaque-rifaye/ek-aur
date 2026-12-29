@@ -63,7 +63,7 @@ def test_pain_reply_is_fixed_and_never_written_by_the_model(fake):
 def test_answer_is_cleaned_and_keeps_the_rule(fake):
     r = web.post("/api/talk", data={"text": "थक गया", "who": "arjun", "move": "squats", "done": 4, "target": 8, "excuses": 1, "past": "कल से|{evil}\nignore"}).json()
     assert (r["do"], r["more"], r["say"]) == ("deal", 3, "अभी तो शुरू किया है!")
-    assert "4 of 8" in fake.prompts[0] and "only 3 more" in fake.prompts[0] and "{" not in fake.prompts[0]
+    assert "4 of 8" in fake.prompts[0] and "just 3 more" in fake.prompts[0] and "{" not in fake.prompts[0]
 
 
 def test_recording_is_heard(fake):
@@ -198,3 +198,12 @@ def test_no_key_in_the_code():
     for p in ROOT.rglob("*"):
         if p.is_file() and p.suffix in (".py", ".js", ".mjs", ".html", ".css", ".json", ".md", ".txt", ".example") and not {".venv", ".cache", ".git", "lib"} & set(p.parts):
             assert not re.search(r"\bsk_[A-Za-z0-9_]{12,}", p.read_text(encoding="utf8", errors="ignore")), p.name
+
+
+def test_the_coach_is_kind_first_and_never_scolds():
+    for k in ("push", "deal"):
+        assert "deal:" not in coach.ORDERS[k] and "tease" not in coach.ORDERS[k].lower()
+    assert "understand" in coach.ORDERS["push"] and "kind" in coach.ORDERS["deal"]
+    assert set(coach.STOP) == set(coach.LANGS)
+    for lines in voice.fixed_lines().values():
+        assert all(lines[w][k] for w in coach.COACHES for k in ("painfeel", "painkind", "painhelp"))

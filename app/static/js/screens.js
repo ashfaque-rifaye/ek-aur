@@ -1,6 +1,6 @@
 import { $, $$, esc, fig, hues, who, ground, COACH, LANGS, MIC, toast, plural } from "./ui.js";
 import { store } from "./store.js";
-import { MOVE, PARTS, JOINTS, PROGRAMS, QUICK, plan, streak, totals, week, day, back, next, between, stand_in, resting, badges, burned, spent, calendar, STYLES, LEVELS, KIDS, PLAY, play, session, minutes } from "./plan.js";
+import { MOVE, PARTS, JOINTS, PROGRAMS, QUICK, plan, streak, totals, week, day, back, next, between, stand_in, resting, badges, burned, spent, calendar, STYLES, LEVELS, KIDS, PLAY, play, session, minutes, gentle } from "./plan.js";
 import { LYING, count } from "./figure.js";
 import { STEPS, WRONG, PICTURED, facing, FIXED } from "./guide.js";
 import { state } from "./workout.js";
@@ -19,7 +19,7 @@ export function today(view, go) {
   let figs = [], greeted = false;
   const draw = () => {
     figs.forEach((f) => f.stop()); figs = [];
-    const me = store.me, now = day(), st = state(now), here = store.log.filter((x) => x.day === now && !x.extra), did = here.length > 0, hurt = store.log.some((x) => x.day === now && x.pain?.length), whole = here.some((x) => x.finished), p = did ? next(me, store.log, now, st) : plan(me, store.log, now, st), g = ground(), n = streak(me, store.log, now), wd = DAYS[new Date().getDay()];
+    const me = store.me, now = day(), st = state(now), here = store.log.filter((x) => x.day === now && !x.extra), did = here.length > 0, hurt = store.log.some((x) => x.day === now && x.pain?.length) || (did && store.pains.some((x) => !x.gone && x.last === now)), whole = here.some((x) => x.finished), p = did ? next(me, store.log, now, st) : plan(me, store.log, now, st), g = ground(), n = streak(me, store.log, now), wd = DAYS[new Date().getDay()];
     const ask = store.pains.filter((x) => !x.gone && x.last < now && between(x.last, now) <= 14)[0]; // still sore from another day?
     document.body.className = g;
     const key = did ? (whole && !hurt ? "win" : "short") : p.comeback ? "comeback" : p.restDay && store.log.length ? "rest" : st.mood ? { tired: "tiredday", great: "greatday", okay: "hello" }[st.mood] : "howday";
@@ -37,7 +37,7 @@ export function today(view, go) {
     const s = $("#start", view); if (s) s.onclick = () => wake();
     $(".top", view).onclick = () => { wake(); line(key, { now: true }); };
     $$("[data-mood]", view).forEach((b) => (b.onclick = () => { wake(); const m = b.dataset.mood; store.setMood(now, st.mood === m ? "" : m); if (store.mood(now) && m !== "okay") line(m + "day", { now: true }); draw(); }));
-    $$("[data-pain]", view).forEach((b) => (b.onclick = () => { wake(); const gone = b.dataset.pain === "gone"; store.setPain(ask.place, now, gone); line(gone ? "paingone" : "painstill", { now: true }); toast(gone ? `${JOINTS[ask.place]} moves come back into your plan.` : `The ${JOINTS[ask.place]?.toLowerCase()} rests three more days.${between(ask.first || ask.last, now) >= 6 ? " It has been a while. Please see a doctor." : ""}`); draw(); }));
+    $$("[data-pain]", view).forEach((b) => (b.onclick = () => { wake(); const gone = b.dataset.pain === "gone"; store.setPain(ask.place, now, gone); line(gone ? "paingone" : "painstill", { now: true }); toast(gone ? `${JOINTS[ask.place]} moves come back into your plan.` : `The ${JOINTS[ask.place]?.toLowerCase()} stays out of the plan. I'll ask again tomorrow.${between(ask.first || ask.last, now) >= 6 ? " It has been a while. Please see a doctor." : ""}`); draw(); }));
     $$("[data-swap]", view).forEach((b) => (b.onclick = () => {
       const id = b.dataset.swap, rest = resting(me, store.log, now, store.pains), sw = store.swaps(now), from = Object.keys(sw).find((k) => sw[k] === id) || id, tried = [...Object.keys(sw), ...Object.values(sw), ...p.all.map((m) => m.id)];
       const ok = (x) => !MOVE[x].joints.some((j) => rest.has(j)) && !(me.quiet && MOVE[x].jump), to = stand_in(id, ok, tried) || stand_in(id, ok, p.all.map((m) => m.id)); if (!to) { toast("Nothing left to swap it with today."); return; }
@@ -172,20 +172,50 @@ export function food(view, go) {
   draw(); return () => { signal?.cancel?.(); tidyUp(figs)(); };
 }
 
-// Something hurts: what to leave out, what is still fine, and when to stop and get help.
-export function pain(view, place, go) {
-  document.body.className = place === "red" ? "dark" : "teal"; const g = place === "red" ? "dark" : "teal", now = day();
-  const show = (html, mood = "care") => { view.innerHTML = `<section class="page ${g} hurt"><div class="top"><div>${html}</div><canvas class="fig" aria-hidden="true"></canvas></div></section>`; const f = fig($(".fig", view), { colours: hues(g), layers: 3 }); f.mood = mood; f.still("face-" + mood); voice.onlevel = (l) => f.talk(l); return f; };
-  let f;
-  if (place === "red") {
-    f = show(`<h1 class="big">Stop. Sit down.</h1><p class="lede" style="margin-top:20px">Chest pain, fainting, dizziness that won't pass or trouble breathing need a doctor now, not a coach. Tell someone near you.</p><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;align-items:center"><a class="btn" href="tel:112">Call 112</a><a class="link" href="#/today">It has passed</a></div>`); line("red", { now: true });
+// A reminder for the person's own calendar, to look at a sore place again.
+function checkIn(name, when) {
+  const at = new Date(); if (when === "tomorrow") { at.setDate(at.getDate() + 1); at.setHours(8, 0, 0, 0); } else if (at.getHours() >= 20) at.setHours(at.getHours() + 1); else at.setHours(20, 0, 0, 0);
+  const f = (d) => `${day(d).replaceAll("-", "")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`, end = new Date(+at + 6e5);
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ek Aur//EN", "BEGIN:VEVENT", `UID:pain-${Date.now()}@ek-aur`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(at)}`, `DTEND:${f(end)}`, `SUMMARY:How is your ${name}? Tell your coach`, `DESCRIPTION:Open ${location.origin}/#/today. If it is worse, see a doctor or a physio.`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Ek Aur!", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), download: "ek-aur-check-in.ics" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}
+
+// Something hurts. Comfort first, then questions, then gentler moves, then help. Changing the plan comes last.
+// beside: shown next to the camera, straight after a set was stopped. The person and the coach stay face to face.
+export function pain(view, place, go, beside = false) {
+  const red = place === "red", g = red ? "dark" : "teal", now = day(); if (!beside) document.body.className = g; let f, then = null;
+  const show = (html, mood = "care") => { f?.stop(); view.innerHTML = `<section class="page ${g} hurt"><div class="top"><div>${html}</div><canvas class="fig" aria-hidden="true"></canvas></div></section>`; f = fig($(".fig", view), { colours: hues(g), layers: 3 }); f.mood = mood; f.still("face-" + mood); voice.onlevel = (l) => f.talk(l); if (beside) view.scrollTop = 0; else scrollTo(0, 0); };
+  const row = (h) => `<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;align-items:center">${h}</div>`, other = `<p class="lede" style="margin-top:28px">Chest, dizzy, or hard to breathe? <a href="#/pain/red">That's different. Tap here.</a></p>`;
+  const DOCTOR = `<p class="oops" style="margin-top:26px"><b>See a doctor</b> if it is swollen, numb, came from a fall, won't take your weight, or is no better in a week.</p>`;
+  if (red) {
+    show(`<h1 class="big">Stop. Sit down.</h1><p class="lede" style="margin-top:20px">Chest pain, fainting, dizziness that won't pass or trouble breathing need a doctor now, not a coach. Tell someone near you.</p>${row(`<a class="btn" href="tel:112">Call 112</a><a class="link" href="#/today">It has passed</a>`)}`); line("red", { now: true });
   } else if (!JOINTS[place]) {
-    f = show(`<h1 class="big stack">Where does it hurt?</h1><div class="chips" style="margin-top:30px">${Object.entries(JOINTS).map(([v, t]) => `<a class="chip" href="#/pain/${v}">${t}</a>`).join("")}</div><div class="oops" style="margin-top:32px"><b>Just stiff?</b> A dull ache on both sides, a day or two after training, is normal. It passes in two or three days. Walk, drink water, sleep, and train lighter. <button class="link inline" id="sore">Make today lighter</button></div><p class="lede" style="margin-top:28px">Chest, dizzy, or hard to breathe? <a href="#/pain/red">That's different. Tap here.</a></p>`); $("#sore", view).onclick = () => { store.setMood(now, "tired"); line("tiredday", { now: true }); go("/today"); };
+    show(`<h1 class="big stack">Oh no. Where does it hurt?</h1><div class="chips" style="margin-top:30px">${Object.entries(JOINTS).map(([v, t]) => `<a class="chip" href="#/pain/${v}">${t}</a>`).join("")}</div><div class="oops" style="margin-top:32px"><b>Just stiff?</b> A dull ache on both sides, a day or two after training, is normal. It passes in two or three days. Walk, drink water, sleep, and train lighter. <button class="link inline" id="sore">Make today lighter</button></div>${other}`); line("painask");
+    $("#sore", view).onclick = () => { store.setMood(now, "tired"); line("tiredday", { now: true }); go("/today"); };
+    if (beside) { $$(".chips a", view).forEach((a) => (a.onclick = (e) => { e.preventDefault(); f.stop(); then = pain(view, a.hash.split("/").pop(), go, true); })); return () => { tidyUp([f])(); then?.(); }; }
   } else {
-    const name = JOINTS[place].toLowerCase(), out = Object.keys(MOVE).filter((id) => MOVE[id].joints.includes(place)), fine = Object.keys(MOVE).filter((id) => !MOVE[id].joints.includes(place) && !MOVE[id].jump), old = store.pains.find((p) => p.place === place && !p.gone); store.setPain(place, now);
-    f = show(`<h1 class="big stack">Your ${name} gets time off.</h1><p class="lede" style="margin-top:18px">Three days, and I'll ask before anything comes back. Today's plan has already changed.</p><p class="oops" style="margin-top:22px"><b>See a doctor</b> if it is swollen, numb, came from a fall, won't take your weight, or is no better in a week.</p><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;align-items:center"><a class="btn" href="#/today">See the new plan</a><button class="link" id="no">It doesn't hurt after all</button></div>
-      <h2 class="mid" style="margin-top:48px">Left out</h2><p class="lede" style="margin-top:8px">${out.map((id) => MOVE[id].name).join(", ")}.</p><h2 class="mid" style="margin-top:32px">Still fine</h2><p class="lede" style="margin-top:8px">${fine.slice(0, 9).map((id) => `<a href="#/moves/${id}">${MOVE[id].name}</a>`).join(", ")}. Stop if any of them hurts too.</p>`);
-    $("#no", view).onclick = () => { store.setPain(place, now, true); go("/today"); }; if (!old) line("painstill");
+    const name = JOINTS[place].toLowerCase(), out = Object.keys(MOVE).filter((id) => MOVE[id].joints.includes(place)), fine = Object.keys(MOVE).filter((id) => !MOVE[id].joints.includes(place) && !MOVE[id].jump), is = /s$/.test(name) ? "are" : "is";
+    const ask = () => {
+      store.setPain(place, now, false, true);
+      show(`<h1 class="big stack">Oh no, your ${name}.</h1><p class="lede" style="margin-top:18px">Sit down and take a breath. We'll look after it together. How does it feel?</p><div class="chips" style="margin-top:28px"><button class="chip" data-f="dull">Dull or stiff<small>It aches a little</small></button><button class="chip" data-f="sharp">Sharp<small>It hurts when I move it</small></button><button class="chip" data-f="bad">Swollen, or I fell<small>Something is wrong</small></button></div>${row(`<button class="link" id="no">It doesn't hurt after all</button>`)}${other}`);
+      line("painfeel"); $("#no", view).onclick = () => { store.setPain(place, now, true); go("/today"); };
+      $$("[data-f]", view).forEach((b) => (b.onclick = () => { wake(); if (b.dataset.f === "dull") kinder(); else { if (b.dataset.f === "bad") store.setPain(place, now); help(b.dataset.f); } }));
+    };
+    const kinder = () => {
+      const ids = gentle(place, resting(store.me, store.log, now, store.pains));
+      show(`<h1 class="big stack">Let's be kind to it.</h1><p class="lede" style="margin-top:18px">Shake it out and drink some water. Feeling up to it? These leave your ${name} alone. Stop if anything hurts.</p><div class="kind">${ids.map((id) => `<div><canvas data-m="${id}" aria-hidden="true"></canvas><b>${MOVE[id].name}</b><small>${MOVE[id].base[0]}, slowly</small></div>`).join("")}</div>${row(`<a class="btn" href="#/go/ease-${place}">Try these gently</a><button class="link" id="still">It still hurts</button>`)}`);
+      minis = $$("[data-m]", view).map((c) => { const s = fig(c, { layers: 3, colours: hues(g), anchor: "middle" }); s.loop(c.dataset.m); return s; }); line("painkind", { now: true }); $(".btn", view).onclick = (e) => { if (e.currentTarget.hash === location.hash) dispatchEvent(new HashChangeEvent("hashchange")); }; $("#still", view).onclick = () => help("dull");
+    };
+    const help = (how) => {
+      minis.forEach((s) => s.stop()); minis = [];
+      show(`<h1 class="big stack">Let's get you some help.</h1><p class="lede" style="margin-top:18px">${how === "bad" ? `Please show it to a doctor today. Your ${name} moves are out of the plan until you tell me it's better.` : `Nothing more on that ${name} today. When shall we look at it again?`}</p><div class="chips" style="margin-top:28px"><button class="chip" data-w="tonight">Tonight<small>Add to my calendar</small></button><button class="chip" data-w="tomorrow">Tomorrow, 8 am<small>Add to my calendar</small></button><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/maps/search/physiotherapist+near+me">Find a physio<small>Near me, on the map</small></a></div>${DOCTOR}${row(`<a class="btn" href="#/today">I'll rest now</a>${how === "bad" ? "" : `<button class="link" id="plan">Change my plan around it</button>`}`)}`);
+      line("painhelp", { now: true }); $$("[data-w]", view).forEach((b) => (b.onclick = () => { checkIn(name, b.dataset.w); b.setAttribute("aria-pressed", "true"); f.mood = "proud"; f.still("face-proud"); toast("It's in a calendar file. Open it to save the reminder."); })); $("#plan", view)?.addEventListener("click", changed);
+    };
+    const changed = () => {
+      store.setPain(place, now); show(`<h1 class="big stack">Your plan now goes around it.</h1><p class="lede" style="margin-top:18px">I'll ask how your ${name} ${is} tomorrow, before anything comes back.</p>${DOCTOR}${row(`<a class="btn" href="#/today">See the new plan</a>`)}
+        <h2 class="mid" style="margin-top:48px">Left out for now</h2><p class="lede" style="margin-top:8px">${out.map((id) => MOVE[id].name).join(", ")}.</p><h2 class="mid" style="margin-top:32px">Still fine</h2><p class="lede" style="margin-top:8px">${fine.slice(0, 9).map((id) => `<a href="#/moves/${id}">${MOVE[id].name}</a>`).join(", ")}. Stop if any of them hurts too.</p>`); line("painstill", { now: true });
+    };
+    let minis = []; ask(); return () => { minis.forEach((s) => s.stop()); tidyUp([f])(); };
   }
   return tidyUp([f]);
 }
